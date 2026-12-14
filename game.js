@@ -53,6 +53,8 @@
 
   const MAX_PARTICLES = 280;
   const STORAGE_KEY = "basilisk-realm:campaign:v1";
+  const ACCOUNTS_KEY = "basilisk-realm:accounts:v1";
+  const SESSION_KEY = "basilisk-realm:session:v1";
   const DEBUG_MODE = new URLSearchParams(window.location.search).has("debug");
 
   const CANVAS_FONT =
@@ -521,11 +523,6 @@
     },
   };
 
-  const STORAGE_DAY = (() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  })();
-
   /* ==========================================================================
      2. Browser references
      ========================================================================== */
@@ -546,6 +543,9 @@
     pauseButton: byId("pauseButton"),
     restartButton: byId("restartButton"),
     soundToggle: byId("soundToggle"),
+    accountButton: byId("accountButton"),
+    accountBadge: byId("accountBadge"),
+    accountLabel: byId("accountLabel"),
     ballCountChip: byId("ballCountChip"),
     effectChips: byId("effectChips"),
     modeChip: byId("modeChip"),
@@ -553,12 +553,33 @@
     toast: byId("toast"),
 
     startOverlay: byId("startOverlay"),
+    accountOverlay: byId("accountOverlay"),
     briefOverlay: byId("briefOverlay"),
     pauseOverlay: byId("pauseOverlay"),
     gameOverOverlay: byId("gameOverOverlay"),
     levelClearOverlay: byId("levelClearOverlay"),
 
+    accountCurrent: byId("accountCurrent"),
+    accountAuthArea: byId("accountAuthArea"),
+    accountLoginTab: byId("accountLoginTab"),
+    accountSignupTab: byId("accountSignupTab"),
+    loginForm: byId("loginForm"),
+    signupForm: byId("signupForm"),
+    loginIdentifier: byId("loginIdentifier"),
+    loginPassword: byId("loginPassword"),
+    signupUsername: byId("signupUsername"),
+    signupEmail: byId("signupEmail"),
+    signupPassword: byId("signupPassword"),
+    signupConfirm: byId("signupConfirm"),
+    loginSubmit: byId("loginSubmit"),
+    signupSubmit: byId("signupSubmit"),
+    accountError: byId("accountError"),
+    accountCloseButton: byId("accountCloseButton"),
+    accountSwitchButton: byId("accountSwitchButton"),
+    accountLogoutButton: byId("accountLogoutButton"),
+
     startButton: byId("startButton"),
+    menuAccountButton: byId("menuAccountButton"),
     levelMap: byId("levelMap"),
     levelPreviewTitle: byId("levelPreviewTitle"),
     levelPreviewMeta: byId("levelPreviewMeta"),
@@ -652,8 +673,8 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
 
-  function loadSave() {
-    const fallback = {
+  function createDefaultSave() {
+    return {
       unlocked: 1,
       cleared: [],
       bestScores: {},
@@ -661,60 +682,83 @@
       muted: false,
       lives: MAX_LIVES,
       lockUntil: 0,
-      lifeDay: STORAGE_DAY,
+      lifeDay: todayKey(),
     };
+  }
 
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) return fallback;
-
-      const parsed = JSON.parse(raw);
-      const unlocked = Math.min(
-        20,
-        Math.max(1, Math.floor(Number(parsed?.unlocked) || 1)),
-      );
-      const cleared = Array.isArray(parsed?.cleared)
-        ? [...new Set(parsed.cleared.map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 20))].sort((a, b) => a - b)
-        : [];
-      const bestScores = {};
-      if (parsed?.bestScores && typeof parsed.bestScores === "object") {
-        for (let id = 1; id <= 20; id += 1) {
-          const value = Number(parsed.bestScores[id]);
-          if (Number.isFinite(value) && value > 0) bestScores[id] = Math.floor(value);
+  function sanitizeSave(parsed) {
+    const unlocked = Math.min(
+      20,
+      Math.max(1, Math.floor(Number(parsed?.unlocked) || 1)),
+    );
+    const cleared = Array.isArray(parsed?.cleared)
+      ? [
+          ...new Set(
+            parsed.cleared
+              .map(Number)
+              .filter((n) => Number.isInteger(n) && n >= 1 && n <= 20),
+          ),
+        ].sort((a, b) => a - b)
+      : [];
+    const bestScores = {};
+    if (parsed?.bestScores && typeof parsed.bestScores === "object") {
+      for (let id = 1; id <= 20; id += 1) {
+        const value = Number(parsed.bestScores[id]);
+        if (Number.isFinite(value) && value > 0) {
+          bestScores[id] = Math.floor(value);
         }
       }
+    }
 
-      const livesRaw = Number(parsed?.lives);
-      const lives = Number.isFinite(livesRaw)
-        ? Math.min(MAX_LIVES, Math.max(0, Math.floor(livesRaw)))
-        : MAX_LIVES;
-      const lockUntil = Number(parsed?.lockUntil) || 0;
-      const lifeDay = typeof parsed?.lifeDay === "string" ? parsed.lifeDay : STORAGE_DAY;
+    const livesRaw = Number(parsed?.lives);
+    const lives = Number.isFinite(livesRaw)
+      ? Math.min(MAX_LIVES, Math.max(0, Math.floor(livesRaw)))
+      : MAX_LIVES;
+    const lockUntil = Number(parsed?.lockUntil) || 0;
+    const lifeDay =
+      typeof parsed?.lifeDay === "string" ? parsed.lifeDay : todayKey();
+    const selectedRaw = Number(parsed?.selectedLevel) || 1;
+    const selectedLevel = Math.min(
+      unlocked,
+      Math.max(1, Math.floor(selectedRaw)),
+    );
 
-      const selectedRaw = Number(parsed?.selectedLevel) || 1;
-      const selectedLevel = Math.min(unlocked, Math.max(1, Math.floor(selectedRaw)));
+    return {
+      unlocked,
+      cleared,
+      bestScores,
+      selectedLevel,
+      muted: parsed?.muted === true,
+      lives,
+      lockUntil,
+      lifeDay,
+    };
+  }
 
-      return {
-        unlocked,
-        cleared,
-        bestScores,
-        selectedLevel,
-        muted: parsed?.muted === true,
-        lives,
-        lockUntil,
-        lifeDay,
-      };
+  function loadSaveFromKey(key) {
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) return createDefaultSave();
+      return sanitizeSave(JSON.parse(raw));
     } catch {
-      return fallback;
+      return createDefaultSave();
     }
   }
 
-  const save = loadSave();
+  function activeSaveStorageKey() {
+    return currentUser
+      ? `basilisk-realm:user:${currentUser.id}:save:v1`
+      : STORAGE_KEY;
+  }
+
+  function loadSave() {
+    return loadSaveFromKey(activeSaveStorageKey());
+  }
 
   function persistSave() {
     try {
       window.localStorage.setItem(
-        STORAGE_KEY,
+        activeSaveStorageKey(),
         JSON.stringify({
           unlocked: save.unlocked,
           cleared: save.cleared,
@@ -730,6 +774,236 @@
       // The game still works if storage is unavailable; progress resets.
     }
   }
+
+  /* --- Local player accounts ------------------------------------------- */
+
+  let accountStore = { users: [] };
+  let currentUser = null;
+
+  function loadAccounts() {
+    try {
+      const raw = window.localStorage.getItem(ACCOUNTS_KEY);
+      if (!raw) return { users: [] };
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed?.users)) return { users: [] };
+      const users = parsed.users
+        .filter(
+          (user) =>
+            user &&
+            typeof user.id === "string" &&
+            typeof user.username === "string" &&
+            typeof user.salt === "string" &&
+            typeof user.passwordHash === "string",
+        )
+        .map((user) => {
+          const username = String(user.username).trim();
+          const email = String(user.email || user.emailLower || "").trim();
+          return {
+            id: user.id,
+            username,
+            usernameLower: username.toLowerCase(),
+            email,
+            emailLower: email.toLowerCase(),
+            salt: String(user.salt),
+            passwordHash: String(user.passwordHash),
+            createdAt: Number(user.createdAt) || Date.now(),
+          };
+        });
+      return { users };
+    } catch {
+      return { users: [] };
+    }
+  }
+
+  function persistAccounts() {
+    try {
+      window.localStorage.setItem(
+        ACCOUNTS_KEY,
+        JSON.stringify({ users: accountStore.users }),
+      );
+    } catch {
+      // Storage unavailable; accounts simply won't persist across reloads.
+    }
+  }
+
+  function publicUser(user) {
+    return user
+      ? { id: user.id, username: user.username, email: user.email }
+      : null;
+  }
+
+  function restoreSessionUser() {
+    try {
+      const raw = window.localStorage.getItem(SESSION_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      const found = accountStore.users.find((user) => user.id === parsed?.userId);
+      return found ? publicUser(found) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeSession() {
+    try {
+      if (currentUser) {
+        window.localStorage.setItem(
+          SESSION_KEY,
+          JSON.stringify({ userId: currentUser.id }),
+        );
+      } else {
+        window.localStorage.removeItem(SESSION_KEY);
+      }
+    } catch {
+      // Ignore unavailable storage.
+    }
+  }
+
+  function randomHex(byteCount = 16) {
+    const bytes = new Uint8Array(byteCount);
+    if (window.crypto?.getRandomValues) {
+      window.crypto.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < bytes.length; i += 1) {
+        bytes[i] = Math.floor(Math.random() * 256);
+      }
+    }
+    return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  function fallbackPasswordHash(text) {
+    let h1 = 0xdeadbeef ^ text.length;
+    let h2 = 0x41c6ce57 ^ text.length;
+    for (let i = 0; i < text.length; i += 1) {
+      const ch = text.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 =
+      Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^
+      Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 =
+      Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^
+      Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (
+      (h2 >>> 0).toString(16).padStart(8, "0") +
+      (h1 >>> 0).toString(16).padStart(8, "0")
+    );
+  }
+
+  async function hashPassword(password, salt) {
+    const text = `${salt}:${password}`;
+    let usedSubtle = false;
+    try {
+      if (window.crypto?.subtle && typeof TextEncoder !== "undefined") {
+        const data = new TextEncoder().encode(text);
+        const digest = await window.crypto.subtle.digest("SHA-256", data);
+        usedSubtle = true;
+        return Array.from(new Uint8Array(digest), (byte) =>
+          byte.toString(16).padStart(2, "0"),
+        ).join("");
+      }
+    } catch {
+      // Fall through to a deterministic local fallback (e.g. file:// context).
+    }
+    let result = fallbackPasswordHash(text);
+    if (!usedSubtle) {
+      for (let i = 0; i < 400; i += 1) {
+        result = fallbackPasswordHash(`${result}:${text}`);
+      }
+    }
+    return result;
+  }
+
+  function validatePlayerName(name) {
+    return /^[A-Za-z0-9_]{3,16}$/.test(name)
+      ? null
+      : "Player name must be 3–16 letters, numbers or underscores.";
+  }
+
+  function validatePlayerEmail(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+      ? null
+      : "Enter a valid email address.";
+  }
+
+  async function createPlayerAccount({ username, email, password }) {
+    const cleanName = String(username || "").trim();
+    const cleanEmail = String(email || "").trim().toLowerCase();
+
+    const nameError = validatePlayerName(cleanName);
+    if (nameError) return { ok: false, error: nameError };
+    const emailError = validatePlayerEmail(cleanEmail);
+    if (emailError) return { ok: false, error: emailError };
+    if (String(password || "").length < 6) {
+      return { ok: false, error: "Password must be at least 6 characters." };
+    }
+
+    accountStore = loadAccounts();
+    if (accountStore.users.some((user) => user.usernameLower === cleanName.toLowerCase())) {
+      return { ok: false, error: "That player name is already taken." };
+    }
+    if (accountStore.users.some((user) => user.emailLower === cleanEmail)) {
+      return { ok: false, error: "An account with that email already exists." };
+    }
+
+    const salt = randomHex(16);
+    const passwordHash = await hashPassword(password, salt);
+    const user = {
+      id: `u_${Date.now().toString(36)}_${randomHex(4)}`,
+      username: cleanName,
+      usernameLower: cleanName.toLowerCase(),
+      email: cleanEmail,
+      emailLower: cleanEmail,
+      salt,
+      passwordHash,
+      createdAt: Date.now(),
+    };
+    accountStore.users.push(user);
+    persistAccounts();
+
+    currentUser = publicUser(user);
+    writeSession();
+    // A brand-new player gets a brand-new personal save, separate from Guest.
+    save = createDefaultSave();
+    persistSave();
+    return { ok: true, user: currentUser };
+  }
+
+  async function authenticatePlayer({ identifier, password }) {
+    const cleanId = String(identifier || "").trim().toLowerCase();
+    if (!cleanId) return { ok: false, error: "Enter your player name or email." };
+    if (!password) return { ok: false, error: "Enter your password." };
+
+    accountStore = loadAccounts();
+    const user = accountStore.users.find(
+      (item) => item.usernameLower === cleanId || item.emailLower === cleanId,
+    );
+    if (!user) {
+      return { ok: false, error: "No player found with that name or email." };
+    }
+
+    const candidateHash = await hashPassword(String(password), user.salt);
+    if (candidateHash !== user.passwordHash) {
+      return { ok: false, error: "Incorrect password. Try again." };
+    }
+
+    currentUser = publicUser(user);
+    writeSession();
+    save = loadSave();
+    return { ok: true, user: currentUser };
+  }
+
+  function signOutPlayer() {
+    currentUser = null;
+    writeSession();
+    save = loadSaveFromKey(STORAGE_KEY);
+  }
+
+  // Restore the last signed-in player before loading their save file.
+  accountStore = loadAccounts();
+  currentUser = restoreSessionUser();
+  let save = loadSave();
 
   /*
    * Lives model:
@@ -1517,6 +1791,7 @@
     shake: 0,
   };
 
+  let accountSwitchMode = false;
   let lastFrameTime = performance.now();
   let uiAccumulator = 0;
   let toastHideTimer = 0;
@@ -2425,6 +2700,7 @@
   function renderMenuUI() {
     renderLevelMap();
     updateMenuSelection();
+    syncAccountButton();
   }
 
   function refreshSidebarLivesUI() {
@@ -2575,6 +2851,7 @@
   function setVisibleOverlay(name, { focus = true } = {}) {
     const overlays = {
       start: dom.startOverlay,
+      account: dom.accountOverlay,
       brief: dom.briefOverlay,
       pause: dom.pauseOverlay,
       gameover: dom.gameOverOverlay,
@@ -2595,17 +2872,21 @@
 
     // Soundtrack: playful home tune, then each level's realm tune. Overlays keep
     // the current realm tune softly ducked for continuity.
-    const musicTrack = name === "start" ? "home" : (state.levelData?.theme || "home");
+    const musicFromMenu =
+      name === "start" || (name === "account" && state.status === "menu");
+    const musicTrack = musicFromMenu ? "home" : (state.levelData?.theme || "home");
     const musicScale =
       name === "start"
         ? 1
-        : name === "brief"
-          ? 0.85
-          : name === "pause"
-            ? 0.52
-            : name === "gameover" || name === "levelClear"
-              ? 0.48
-              : 1;
+        : name === "account"
+          ? 0.62
+          : name === "brief"
+            ? 0.85
+            : name === "pause"
+              ? 0.52
+              : name === "gameover" || name === "levelClear"
+                ? 0.48
+                : 1;
     Music.setScene(musicTrack, musicScale);
 
     if (name) hideToast();
@@ -2623,6 +2904,13 @@
         gameover: () =>
           !dom.retryButton.disabled ? dom.retryButton : dom.gameOverMapButton,
         levelClear: () => dom.nextLevelButton,
+        account: () => {
+          const showForms = !currentUser || accountSwitchMode;
+          if (!showForms) return dom.accountCloseButton;
+          return dom.loginForm.hidden
+            ? dom.signupUsername
+            : dom.loginIdentifier;
+        },
       };
       const target = targets[name]?.();
       focusOverlayTarget(target);
@@ -2660,6 +2948,234 @@
     } catch {
       // Older browsers may not support focus options.
     }
+  }
+
+  /* --- Account / profile UI --------------------------------------------- */
+
+  function syncAccountButton() {
+    if (currentUser) {
+      dom.accountBadge.textContent = currentUser.username.slice(0, 1).toUpperCase();
+      dom.accountLabel.textContent = currentUser.username;
+      dom.accountButton.classList.add("is-signed-in");
+      dom.accountButton.setAttribute(
+        "aria-label",
+        `Account: ${currentUser.username}. Open profile options.`,
+      );
+      dom.accountButton.title = `Signed in as ${currentUser.username}`;
+      dom.menuAccountButton.textContent = `Player: ${currentUser.username}`;
+    } else {
+      dom.accountBadge.textContent = "?";
+      dom.accountLabel.textContent = "Login / Sign up";
+      dom.accountButton.classList.remove("is-signed-in");
+      dom.accountButton.setAttribute("aria-label", "Login or sign up");
+      dom.accountButton.title = "Login or sign up to keep your own progress";
+      dom.menuAccountButton.textContent = "Login / Sign up";
+    }
+  }
+
+  function renderAccountCurrent() {
+    dom.accountCurrent.replaceChildren();
+
+    const avatar = document.createElement("span");
+    avatar.className = "account-avatar";
+    avatar.setAttribute("aria-hidden", "true");
+    avatar.textContent = currentUser
+      ? currentUser.username.slice(0, 1).toUpperCase()
+      : "G";
+
+    const copy = document.createElement("div");
+    copy.className = "account-current__copy";
+
+    const title = document.createElement("strong");
+    title.textContent = currentUser
+      ? `Signed in as ${currentUser.username}`
+      : "Guest profile";
+
+    const meta = document.createElement("span");
+    meta.textContent = currentUser
+      ? `${currentUser.email} · ${save.cleared.length}/20 cleared · ${save.lives}/5 lives`
+      : `${save.cleared.length}/20 cleared · ${save.lives}/5 lives · Sign up to keep a personal save`;
+
+    copy.append(title, meta);
+    dom.accountCurrent.append(avatar, copy);
+  }
+
+  function clearAccountError() {
+    dom.accountError.hidden = true;
+    dom.accountError.textContent = "";
+  }
+
+  function showAccountError(message) {
+    dom.accountError.textContent = message;
+    dom.accountError.hidden = false;
+  }
+
+  function setAccountTab(tab, { focus = false } = {}) {
+    const isLogin = tab !== "signup";
+    dom.accountLoginTab.classList.toggle("is-active", isLogin);
+    dom.accountSignupTab.classList.toggle("is-active", !isLogin);
+    dom.accountLoginTab.setAttribute("aria-selected", String(isLogin));
+    dom.accountSignupTab.setAttribute("aria-selected", String(!isLogin));
+    dom.loginForm.hidden = !isLogin;
+    dom.signupForm.hidden = isLogin;
+    clearAccountError();
+    if (focus) {
+      (isLogin ? dom.loginIdentifier : dom.signupUsername).focus();
+    }
+  }
+
+  function renderAccountUI() {
+    syncLives();
+    syncAccountButton();
+    renderAccountCurrent();
+    const signedIn = Boolean(currentUser);
+    const showForms = !signedIn || accountSwitchMode;
+    dom.accountAuthArea.hidden = !showForms;
+    dom.accountCloseButton.textContent = signedIn
+      ? accountSwitchMode
+        ? "Cancel switch"
+        : "Close"
+      : "Continue as guest";
+    dom.accountSwitchButton.hidden = !signedIn || accountSwitchMode;
+    dom.accountLogoutButton.hidden = !signedIn;
+    clearAccountError();
+  }
+
+  function getAccountBaseOverlay() {
+    if (state.status === "brief") return "brief";
+    if (state.status === "paused") return "pause";
+    if (state.status === "gameover") return "gameover";
+    if (state.status === "level-complete") return "levelClear";
+    return "start";
+  }
+
+  function openAccountOverlay() {
+    if (state.status === "playing") pauseGame();
+    accountSwitchMode = false;
+    dom.loginForm.reset();
+    dom.signupForm.reset();
+    setAccountTab("login");
+    renderAccountUI();
+    setVisibleOverlay("account", { focus: true });
+  }
+
+  function closeAccountOverlay() {
+    setVisibleOverlay(getAccountBaseOverlay(), { focus: true });
+    updateHud(true);
+  }
+
+  function activateProfileUI(message) {
+    Sound.muted = save.muted === true;
+    syncSoundUI();
+    accountSwitchMode = false;
+    openCampaignMap({ selected: save.selectedLevel, focus: true, silent: true });
+    syncAccountButton();
+    if (Sound.muted) Music.suspend();
+    else Music.ensureStarted();
+    updateHud(true);
+    announce(message);
+  }
+
+  async function handleAccountLoginSubmit(event) {
+    event.preventDefault();
+    clearAccountError();
+
+    const identifier = dom.loginIdentifier.value.trim();
+    const password = dom.loginPassword.value;
+    if (!identifier) {
+      showAccountError("Enter your player name or email.");
+      dom.loginIdentifier.focus();
+      return;
+    }
+    if (!password) {
+      showAccountError("Enter your password.");
+      dom.loginPassword.focus();
+      return;
+    }
+
+    const originalLabel = dom.loginSubmit.textContent;
+    dom.loginSubmit.disabled = true;
+    dom.loginSubmit.textContent = "Logging in...";
+    try {
+      const result = await authenticatePlayer({ identifier, password });
+      if (!result.ok) {
+        showAccountError(result.error);
+        return;
+      }
+      dom.loginForm.reset();
+      dom.signupForm.reset();
+      activateProfileUI(
+        `Welcome back, ${currentUser.username}. Your personal progress is loaded.`,
+      );
+      Sound.play("level");
+    } catch {
+      showAccountError("Could not log in right now. Please try again.");
+    } finally {
+      dom.loginSubmit.disabled = false;
+      dom.loginSubmit.textContent = originalLabel;
+    }
+  }
+
+  async function handleAccountSignupSubmit(event) {
+    event.preventDefault();
+    clearAccountError();
+
+    const username = dom.signupUsername.value.trim();
+    const email = dom.signupEmail.value.trim();
+    const password = dom.signupPassword.value;
+    const confirm = dom.signupConfirm.value;
+
+    const nameError = validatePlayerName(username);
+    if (nameError) {
+      showAccountError(nameError);
+      dom.signupUsername.focus();
+      return;
+    }
+    const emailError = validatePlayerEmail(email);
+    if (emailError) {
+      showAccountError(emailError);
+      dom.signupEmail.focus();
+      return;
+    }
+    if (password.length < 6) {
+      showAccountError("Password must be at least 6 characters.");
+      dom.signupPassword.focus();
+      return;
+    }
+    if (password !== confirm) {
+      showAccountError("The two passwords do not match.");
+      dom.signupConfirm.focus();
+      return;
+    }
+
+    const originalLabel = dom.signupSubmit.textContent;
+    dom.signupSubmit.disabled = true;
+    dom.signupSubmit.textContent = "Creating...";
+    try {
+      const result = await createPlayerAccount({ username, email, password });
+      if (!result.ok) {
+        showAccountError(result.error);
+        return;
+      }
+      dom.signupForm.reset();
+      dom.loginForm.reset();
+      activateProfileUI(
+        `Profile created for ${currentUser.username}. Fresh personal progress ready.`,
+      );
+      Sound.play("level");
+    } catch {
+      showAccountError("Could not create the profile right now. Please try again.");
+    } finally {
+      dom.signupSubmit.disabled = false;
+      dom.signupSubmit.textContent = originalLabel;
+    }
+  }
+
+  function handleAccountLogout() {
+    signOutPlayer();
+    accountSwitchMode = false;
+    activateProfileUI("Logged out. Playing as Guest.");
+    Sound.play("click");
   }
 
   function setControlState() {
@@ -3203,6 +3719,16 @@
       const key = event.key.toLowerCase();
       const interactive = isInteractiveTarget(event.target);
 
+      // Keep game shortcuts from firing behind the account modal. Native form
+      // controls (typing, Enter submit, Tab) keep working normally.
+      if (dom.accountOverlay.classList.contains("is-visible")) {
+        if (key === "escape") {
+          event.preventDefault();
+          closeAccountOverlay();
+        }
+        return;
+      }
+
       const directionKeys = {
         arrowup: "up",
         w: "up",
@@ -3356,6 +3882,44 @@
     });
 
     dom.soundToggle.addEventListener("click", toggleSound);
+
+    const toggleAccountOverlay = () => {
+      Sound.play("click");
+      if (dom.accountOverlay.classList.contains("is-visible")) {
+        closeAccountOverlay();
+      } else {
+        openAccountOverlay();
+      }
+    };
+    dom.accountButton.addEventListener("click", toggleAccountOverlay);
+    dom.menuAccountButton.addEventListener("click", toggleAccountOverlay);
+    dom.accountLoginTab.addEventListener("click", () => {
+      Sound.play("click");
+      setAccountTab("login", { focus: true });
+    });
+    dom.accountSignupTab.addEventListener("click", () => {
+      Sound.play("click");
+      setAccountTab("signup", { focus: true });
+    });
+    dom.loginForm.addEventListener("submit", handleAccountLoginSubmit);
+    dom.signupForm.addEventListener("submit", handleAccountSignupSubmit);
+    dom.accountCloseButton.addEventListener("click", () => {
+      if (currentUser && accountSwitchMode) {
+        accountSwitchMode = false;
+        renderAccountUI();
+        focusOverlayTarget(dom.accountCloseButton);
+        return;
+      }
+      Sound.play("click");
+      closeAccountOverlay();
+    });
+    dom.accountSwitchButton.addEventListener("click", () => {
+      Sound.play("click");
+      accountSwitchMode = true;
+      renderAccountUI();
+      setAccountTab("login", { focus: true });
+    });
+    dom.accountLogoutButton.addEventListener("click", handleAccountLogout);
 
     document.addEventListener("visibilitychange", () => {
       if (document.hidden && state.status === "playing") {
@@ -7681,7 +8245,9 @@
     if (DEBUG_MODE) {
       window.__BASILISK_REALM__ = {
         state,
-        save,
+        get save() {
+          return save;
+        },
         LEVELS,
         THEMES,
         THEME_ORDER,
@@ -7723,6 +8289,15 @@
         getSpeedMultiplier,
         canSplit,
         getSplitHint,
+        getCurrentUser: () => currentUser,
+        loadAccounts: () => loadAccounts().users.map(publicUser),
+        createPlayerAccount,
+        authenticatePlayer,
+        signOutPlayer,
+        openAccountOverlay,
+        closeAccountOverlay,
+        renderAccountUI,
+        syncAccountButton,
         syncLives,
         spendLife,
         syncPips,

@@ -20,6 +20,7 @@ Then visit **http://localhost:8000**.
 - **All other levels are regular levels** with a **90-second (1.5 minute) clock**. Their pace, targets and hazards increase progressively and stay below the special levels.
 - **Note pop-up before every level** explains the extra features active in that level and the rules to remember, tagging newly introduced rules with `NEW`.
 - **5 daily lives** and a persistent campaign map saved locally in the browser.
+- **Player login / sign-up profiles** so multiple players on the same browser each keep their own levels, lives, high scores and settings.
 
 ## Orb values & scoring
 
@@ -75,7 +76,25 @@ A grey hole sits in a corner of every special level.
 - Clearing a level costs no life. Retrying right after a failure opens the level brief without charging an extra life for the failure that just happened.
 - Restart and Quit are both available from the Pause overlay (Restart is also on the HUD while playing). Both clearly warn that 1 life is lost.
 - When all 5 lives are used, play locks for **5 hours (1 hour per life)** and a live countdown is shown. When the lock ends, all 5 lives return.
-- Lives, lock expiry, muted sound, cleared levels, unlocked levels, selected level and per-level best scores persist in `localStorage` under `basilisk-realm:campaign:v1`.
+- Lives, lock expiry, muted sound, cleared levels, unlocked levels, selected level and per-level best scores persist per profile in `localStorage`:
+  - Guest save: `basilisk-realm:campaign:v1`
+  - Player account registry: `basilisk-realm:accounts:v1`
+  - Active session: `basilisk-realm:session:v1`
+  - Each player's save: `basilisk-realm:user:<id>:save:v1`
+
+## Player accounts (login / sign up)
+
+Use the **Login / Sign up** button in the top bar (or the player button on the campaign map) to open the pixel account modal.
+
+- **Log in** with your player name or email plus password.
+- **Sign up** with a player name (3–16 letters, numbers or underscores), email and password (6+ characters, confirmed). New players start with a fresh personal save, separate from Guest.
+- **Switch player / Log out** from the account modal. Logged-in players can keep playing, switch directly to another profile or log out to Guest.
+- **Session remembered:** reloading the page restores the last signed-in player and their save.
+- **Guest mode** still works without an account; guest progress stays separate from every player profile.
+- **Per-profile progress:** unlocked levels, cleared levels, best scores, target selection, daily lives, 5-hour lockout, selected level and mute setting are all stored separately for each player.
+- **Password handling:** passwords are salted and hashed with SHA-256 via Web Crypto (with a deterministic fallback if Web Crypto is unavailable, e.g. `file://`). Plain-text passwords are never stored.
+- **Scope:** this is a static front-end game with no server backend, so accounts and progress live in this browser on this device only (`localStorage`). They are local player profiles, not cloud-synced accounts; clearing site data removes them.
+- Opening the account modal from inside a level pauses the game first. Closing the modal returns to where you were; logging in/switching/logging out returns to that profile's campaign map.
 
 ## Visual style & living realms
 
@@ -149,7 +168,8 @@ The game auto-pauses when the tab is hidden.
 
 ## Interface
 
-- **Campaign map (pixel home overlay):** 20 RGB realm-coloured level tiles (cleared/locked/special badges), daily lives banner with lock countdown, selected level preview and pixel sidebar panels.
+- **Account bar & modal:** top-bar profile chip (Guest or signed-in player name + initial) and a pixel account modal with Guest/signed-in status, Log in / Sign up tabs, validation messages, Switch player, Log out and Continue as guest.
+- **Campaign map (pixel home overlay):** 20 RGB realm-coloured level tiles (cleared/locked/special badges), daily lives banner with lock countdown, selected level preview, player account button and pixel sidebar panels.
 - **HUD:** signed score / target, level `xx/20`, regular clock or special hunter timer (`NEXT` / `HUNT`), lives pips, Split button when available, pause and restart.
 - **Status bar:** orb counter (`ORBS n/10`, highlighted at 10), active effect chips (frozen countdown, pace multiplier, white hunter state) and level type.
 - **Canvas:** living Grassland / Lotus Pond / Underground Soil / Desert / Treasure Vault backdrop, coloured numeric orbs, bombs with fuses and danger rings, frosted ice crystals, numbered portal pairs, grey corner hunter hole, main/split/white snakes, particles and floating score text.
@@ -183,7 +203,7 @@ snakegamewebapp/
 
 ## Debug hook
 
-Append **`?debug`** to the URL to expose `window.__BASILISK_REALM__` with the live state, level data, save data, `MUSIC_TRACKS`, `Music` and functions such as `startLevelAttempt`, `requestBrief`, `stepGame`, `attemptSplit`, `updateTimers`, `spawnBall`, `spawnWhiteSnake`, `syncLives` and `spendLife`. Normal play is unaffected.
+Append **`?debug`** to the URL to expose `window.__BASILISK_REALM__` with the live state, current profile save, level data, `MUSIC_TRACKS`, `Music` and functions such as `startLevelAttempt`, `requestBrief`, `stepGame`, `attemptSplit`, `updateTimers`, `spawnBall`, `spawnWhiteSnake`, `createPlayerAccount`, `authenticatePlayer`, `signOutPlayer`, `getCurrentUser`, `openAccountOverlay`, `syncLives` and `spendLife`. Normal play is unaffected.
 
 ## Customising
 

@@ -36,6 +36,10 @@
 
       <div class="topbar__tools">
         <span class="topbar__tag">CAMPAIGN&nbsp;/&nbsp;20 LEVELS</span>
+        <button class="account-button" id="accountButton" type="button" aria-label="Login or sign up" title="Login or sign up">
+          <span class="account-button__badge" id="accountBadge" aria-hidden="true">?</span>
+          <span class="account-button__label" id="accountLabel">Login / Sign up</span>
+        </button>
         <button class="icon-btn" id="soundToggle" type="button" aria-label="Mute sound and music" title="Mute sound and music (M)">
           <!-- Two icons live inside the button; CSS shows the correct one. -->
           <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -148,11 +152,77 @@
                 <button class="btn btn--primary btn--start" id="startButton" type="button">
                   Start level 01 <kbd>Enter</kbd>
                 </button>
+                <button class="btn btn--ghost" id="menuAccountButton" type="button">
+                  Login / Sign up
+                </button>
               </div>
               <p class="start-card__tip" id="startTip">
                 <span class="tip-desktop">Arrow keys / WASD to steer &nbsp;·&nbsp; Q to split &nbsp;·&nbsp; Space to pause</span>
                 <span class="tip-touch">Swipe or use the D-pad &nbsp;·&nbsp; Split with the Split button &nbsp;·&nbsp; Pause anytime</span>
               </p>
+            </div>
+          </div>
+
+          <!-- PLAYER ACCOUNT / LOGIN & SIGN UP -->
+          <div class="overlay" id="accountOverlay" role="dialog" aria-modal="true" aria-labelledby="accountTitle" aria-hidden="true" inert>
+            <div class="overlay__card overlay__card--account">
+              <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> PLAYER PROFILE</p>
+              <h2 class="display-title" id="accountTitle">Player <span>accounts.</span></h2>
+              <p class="overlay__copy">Log in or create a player profile so everyone keeps their own levels, lives and high scores on this device.</p>
+
+              <div class="account-current" id="accountCurrent"></div>
+
+              <div id="accountAuthArea">
+                <div class="account-tabs" role="tablist" aria-label="Account options">
+                  <button class="account-tab is-active" id="accountLoginTab" type="button" role="tab" aria-selected="true" aria-controls="loginForm">Log in</button>
+                  <button class="account-tab" id="accountSignupTab" type="button" role="tab" aria-selected="false" aria-controls="signupForm">Sign up</button>
+                </div>
+
+                <form class="account-form" id="loginForm" novalidate>
+                  <label class="account-field">
+                    <span>USERNAME OR EMAIL</span>
+                    <input id="loginIdentifier" name="identifier" type="text" autocomplete="username" maxlength="60" placeholder="Player name or email" required>
+                  </label>
+                  <label class="account-field">
+                    <span>PASSWORD</span>
+                    <input id="loginPassword" name="password" type="password" autocomplete="current-password" maxlength="80" placeholder="Your password" required>
+                  </label>
+                  <button class="btn btn--primary account-submit" id="loginSubmit" type="submit">Log in</button>
+                </form>
+
+                <form class="account-form" id="signupForm" novalidate hidden>
+                  <div class="account-field-row">
+                    <label class="account-field">
+                      <span>PLAYER NAME</span>
+                      <input id="signupUsername" name="username" type="text" autocomplete="username" minlength="3" maxlength="16" placeholder="3–16 letters, numbers or _" required>
+                    </label>
+                    <label class="account-field">
+                      <span>EMAIL</span>
+                      <input id="signupEmail" name="email" type="email" autocomplete="email" maxlength="80" placeholder="you@example.com" required>
+                    </label>
+                  </div>
+                  <div class="account-field-row">
+                    <label class="account-field">
+                      <span>PASSWORD</span>
+                      <input id="signupPassword" name="new-password" type="password" autocomplete="new-password" minlength="6" maxlength="80" placeholder="At least 6 characters" required>
+                    </label>
+                    <label class="account-field">
+                      <span>CONFIRM PASSWORD</span>
+                      <input id="signupConfirm" name="confirm-password" type="password" autocomplete="new-password" maxlength="80" placeholder="Repeat password" required>
+                    </label>
+                  </div>
+                  <button class="btn btn--primary account-submit" id="signupSubmit" type="submit">Create profile</button>
+                </form>
+
+                <p class="account-error" id="accountError" role="alert" hidden></p>
+              </div>
+
+              <div class="overlay__actions account-actions">
+                <button class="btn btn--primary" id="accountCloseButton" type="button">Continue as guest</button>
+                <button class="btn btn--ghost" id="accountSwitchButton" type="button" hidden>Switch player</button>
+                <button class="btn btn--quiet btn--danger-quiet" id="accountLogoutButton" type="button" hidden>Log out</button>
+              </div>
+              <p class="account-note">Profiles are saved locally in this browser on this device. Guest progress stays separate from player accounts.</p>
             </div>
           </div>
 
