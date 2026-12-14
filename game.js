@@ -641,6 +641,7 @@
     sideLivesNote: byId("sideLivesNote"),
 
     liveStatus: byId("liveStatus"),
+    audioHints: [...document.querySelectorAll("[data-audio-hint]")],
     dpadButtons: [...document.querySelectorAll(".dpad__button")],
   };
 
@@ -1077,6 +1078,12 @@
             window.AudioContext || window.webkitAudioContext;
           if (!AudioContextClass) return false;
           this.context = new AudioContextClass();
+          this.context.onstatechange = () => {
+            if (this.context?.state === "running" && !this.muted) {
+              Music.ensureStarted();
+            }
+            syncSoundUI();
+          };
         }
 
         if (this.context.state === "suspended") {
@@ -1792,6 +1799,7 @@
   };
 
   let accountSwitchMode = false;
+  let soundUiState = "";
   let lastFrameTime = performance.now();
   let uiAccumulator = 0;
   let toastHideTimer = 0;
@@ -3672,11 +3680,45 @@
       : false;
   }
 
+  function getAudioUiState() {
+    if (Sound.muted) return "muted";
+    if (Music.running && Sound.context && Sound.context.state === "running") {
+      return "on";
+    }
+    return "needs-unlock";
+  }
+
+  function syncSoundUI() {
+    const stateName = getAudioUiState();
+    if (stateName === soundUiState) return;
+    soundUiState = stateName;
+
+    const muted = stateName === "muted";
+    const needsUnlock = stateName === "needs-unlock";
+    dom.soundToggle.classList.toggle("is-muted", muted);
+    dom.soundToggle.classList.toggle("needs-unlock", needsUnlock);
+    dom.soundToggle.setAttribute(
+      "aria-label",
+      muted
+        ? "Unmute sound and music"
+        : needsUnlock
+          ? "Click to enable sound and music"
+          : "Mute sound and music",
+    );
+    dom.soundToggle.title = muted
+      ? "Unmute sound and music (M)"
+      : needsUnlock
+        ? "Click to enable sound and music (M)"
+        : "Mute sound and music (M)";
+    for (const hint of dom.audioHints) {
+      hint.hidden = !needsUnlock;
+    }
+  }
+
   function toggleSound() {
     Sound.muted = !Sound.muted;
     save.muted = Sound.muted;
     persistSave();
-    syncSoundUI();
 
     if (!Sound.muted) {
       Music.ensureStarted();
@@ -3686,32 +3728,67 @@
       Music.suspend();
       announce("Sound and music muted.");
     }
+    syncSoundUI();
   }
 
-  function syncSoundUI() {
-    dom.soundToggle.classList.toggle("is-muted", Sound.muted);
-    dom.soundToggle.setAttribute(
-      "aria-label",
-      Sound.muted ? "Unmute sound and music" : "Mute sound and music",
-    );
-    dom.soundToggle.title = Sound.muted
-      ? "Unmute sound and music (M)"
-      : "Mute sound and music (M)";
+  function handleSoundToggle() {
+    // Browsers block autoplay until the first gesture. If the game is silent
+    // only because audio has not been unlocked yet, the first click/press on
+    // the sound control should turn sound on instead of "muting" silence.
+    if (!Sound.muted && getAudioUiState() === "needs-unlock") {
+      Sound.ensureContext();
+      Music.ensureStarted();
+      Sound.play("click");
+      announce("Sound and music on.");
+      syncSoundUI();
+      return;
+    }
+    toggleSound();
   }
 
-  function unlockAudioFromGesture() {
+  function unlockAudioFromGesture(event) {
     if (Sound.muted) return;
     if (Music.running && Sound.context?.state === "running") return;
+    if (event?.key?.toLowerCase?.() === "m") return;
+    if (
+      event?.target instanceof Element &&
+      event.target.closest("#soundToggle")
+    ) {
+      return;
+    }
     Music.ensureStarted();
+  }
+
+  function attemptAutoplayAudio() {
+    // Try to start immediately when the browser permits autoplay. If the
+    // browser blocks it, the UI shows a sound-off icon + tap/click hint and
+    // starts on the very first user gesture instead.
+    if (Sound.muted) return;
+    try {
+      Sound.ensureContext();
+      if (Sound.context?.state === "running") Music.ensureStarted();
+    } catch {
+      // Autoplay blocked; first-gesture unlock handles it.
+    }
+    syncSoundUI();
   }
 
   function bindInput() {
     // Browser audio policies require a user gesture before music can begin.
-    window.addEventListener("pointerdown", unlockAudioFromGesture, {
-      capture: true,
-      passive: true,
-    });
-    window.addEventListener("keydown", unlockAudioFromGesture, { capture: true });
+    // Listen on several gesture events so click/tap/key reliably resume audio.
+    for (const eventName of [
+      "pointerdown",
+      "pointerup",
+      "click",
+      "touchstart",
+      "touchend",
+      "keydown",
+    ]) {
+      window.addEventListener(eventName, unlockAudioFromGesture, {
+        capture: true,
+        passive: true,
+      });
+    }
 
     window.addEventListener("keydown", (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -3754,7 +3831,7 @@
 
       if (key === "m") {
         event.preventDefault();
-        toggleSound();
+        handleSoundToggle();
         return;
       }
 
@@ -3881,7 +3958,7 @@
       attemptSplit();
     });
 
-    dom.soundToggle.addEventListener("click", toggleSound);
+    dom.soundToggle.addEventListener("click", handleSoundToggle);
 
     const toggleAccountOverlay = () => {
       Sound.play("click");
@@ -8197,6 +8274,7 @@
     if (uiAccumulator >= 70) {
       refreshPersistentUI(Date.now());
       updateHud();
+      syncSoundUI();
       uiAccumulator = 0;
     }
 
@@ -8234,6 +8312,7 @@
     openCampaignMap({ selected: save.selectedLevel, focus: false, silent: true });
     bindInput();
     bindResize();
+    attemptAutoplayAudio();
 
     dom.scoreValue.addEventListener("animationend", () => {
       dom.scoreValue.classList.remove("is-popping");

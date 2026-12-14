@@ -150,7 +150,7 @@ All music is synthesised live with the Web Audio API — no audio files are down
   - **Desert:** airy flute melody over Em–Cmaj7–G–D at 78 BPM.
   - **Treasure Vault:** gentle music-box bell melody in F major at 74 BPM.
 - The active tune changes automatically between the home tune and each level's realm tune (including the brief preview). Pausing, failing or clearing a level softly ducks the current tune instead of cutting it off.
-- Browsers require a user gesture before audio can play, so the soundtrack starts on your first click, tap or key press. Turning the tab hidden fades the music to silence and restores it when you return.
+- Browsers require a user gesture before audio can play, so until that first gesture the speaker icon shows the sound-off state with a “Click or tap anywhere to start sound & music” hint. The very first click/tap/key unlocks both soundtrack and effects; clicking the speaker icon once at that point turns sound on instead of muting. Turning the tab hidden fades the music to silence and restores it when you return.
 - The speaker button / `M` mutes and unmutes both sound effects and music, and the setting is remembered.
 
 ## Controls

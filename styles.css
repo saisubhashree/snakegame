@@ -5754,3 +5754,41 @@ body.is-home .overlay__card--account .account-actions {
 .account-note {
   margin-top: 7px;
 }
+
+/* Audio unlock state: show when the browser is waiting for a first gesture. */
+.icon-btn.needs-unlock .icon-sound-on {
+  display: none;
+}
+
+.icon-btn.needs-unlock .icon-sound-off {
+  display: block;
+}
+
+body.is-home .icon-btn.needs-unlock {
+  color: var(--px-black);
+  background: var(--px-yellow);
+}
+
+.audio-start-note {
+  display: inline-block;
+  margin: 8px 0 0;
+  padding: 3px 7px;
+  color: var(--px-black);
+  font-family: var(--px-font);
+  font-size: 0.45rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  background: var(--px-yellow);
+  border: 2px solid var(--px-black);
+  border-radius: 0;
+  box-shadow: 2px 2px 0 var(--px-black);
+}
+
+@media (max-width: 620px) {
+  .audio-start-note {
+    margin-top: 6px;
+    padding: 2px 5px;
+    font-size: 0.41rem;
+  }
+}
