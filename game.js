@@ -531,6 +531,7 @@
   const dom = {
     canvas: byId("gameCanvas"),
     canvasWrap: byId("canvasWrap"),
+    homeGardenCanvas: byId("homeGardenCanvas"),
     scoreValue: byId("scoreValue"),
     targetValue: byId("targetValue"),
     levelValue: byId("levelValue"),
@@ -645,6 +646,9 @@
   };
 
   const ctx = dom.canvas.getContext("2d");
+  const gardenCtx = dom.homeGardenCanvas
+    ? dom.homeGardenCanvas.getContext("2d")
+    : null;
 
   const board = {
     width: 1200,
@@ -2886,6 +2890,7 @@
       state.holeMap.set(cellKey(pair.b), { ...pair.a });
     });
     state.whiteHole = layout.greyHole ? { ...layout.greyHole } : null;
+    resetAmbientSnake();
   }
 
   function setVisibleOverlay(name, { focus = true } = {}) {
@@ -6926,6 +6931,594 @@
     }
   }
 
+  /* --- Ambient garden vignette (decorative snake, pond, burrows, flowers) - */
+
+  const AMBIENT_SCENE = {
+    bank: { x: 0.16, y: 0.682, rx: 0.14, ry: 0.082 },
+    pond: { x: 0.13, y: 0.82, rx: 0.082, ry: 0.112, entryAngle: -Math.PI / 2 },
+    holeA: { x: 0.055, y: 0.64 },
+    holeB: { x: 0.265, y: 0.64 },
+    grassPath: [
+      { x: 0.1, y: 0.69 },
+      { x: 0.155, y: 0.648 },
+      { x: 0.215, y: 0.66 },
+      { x: 0.27, y: 0.685 },
+      { x: 0.285, y: 0.725 },
+      { x: 0.235, y: 0.745 },
+      { x: 0.175, y: 0.725 },
+      { x: 0.11, y: 0.705 },
+      { x: 0.055, y: 0.64 },
+    ],
+    toPondPath: [
+      { x: 0.265, y: 0.64 },
+      { x: 0.22, y: 0.662 },
+      { x: 0.165, y: 0.672 },
+      { x: 0.13, y: 0.708 },
+    ],
+    exitPondPath: [
+      { x: 0.075, y: 0.8 },
+      { x: 0.035, y: 0.72 },
+      { x: 0.045, y: 0.655 },
+      { x: 0.085, y: 0.62 },
+      { x: 0.12, y: 0.65 },
+      { x: 0.1, y: 0.69 },
+    ],
+    flowers: [
+      { x: 0.035, y: 0.67 },
+      { x: 0.085, y: 0.615 },
+      { x: 0.125, y: 0.652 },
+      { x: 0.175, y: 0.612 },
+      { x: 0.215, y: 0.642 },
+      { x: 0.245, y: 0.678 },
+      { x: 0.292, y: 0.7 },
+      { x: 0.205, y: 0.695 },
+      { x: 0.145, y: 0.695 },
+      { x: 0.07, y: 0.686 },
+    ],
+  };
+
+  const AMBIENT_THEMES = {
+    grassland: {
+      bank: "rgba(62,127,82,0.86)",
+      bankEdge: "rgba(37,89,57,0.88)",
+      bankAccent: "rgba(140,205,130,0.32)",
+      rim: "#d5c89a",
+      rimEdge: "rgba(70,54,34,0.5)",
+      water: "#2f7fa8",
+      waterLight: "#6bc0dc",
+      waterDeep: "#1d5878",
+      pad: "#46985f",
+      snake: { head: "#ffe3a1", mid: "#efbb5c", tail: "#b97b3f" },
+      flowers: ["#ffd0e2", "#fff4c6", "#ffe27a"],
+    },
+    pond: {
+      bank: "rgba(56,116,78,0.84)",
+      bankEdge: "rgba(30,76,52,0.9)",
+      bankAccent: "rgba(126,196,128,0.3)",
+      rim: "#d3c59a",
+      rimEdge: "rgba(40,65,70,0.55)",
+      water: "#1f6f96",
+      waterLight: "#58b6d4",
+      waterDeep: "#134c6c",
+      pad: "#4a9b63",
+      snake: { head: "#ffd8a0", mid: "#f2a65a", tail: "#ba6f3a" },
+      flowers: ["#ffd0e2", "#fff6e8", "#ffe27a"],
+    },
+    underground: {
+      bank: "rgba(88,112,66,0.8)",
+      bankEdge: "rgba(47,63,35,0.9)",
+      bankAccent: "rgba(150,176,104,0.24)",
+      rim: "#8d765c",
+      rimEdge: "rgba(35,24,16,0.55)",
+      water: "#266b83",
+      waterLight: "#5fb4c8",
+      waterDeep: "#173f53",
+      pad: "#6f9e59",
+      snake: { head: "#f1d7b8", mid: "#cb9f79", tail: "#91684b" },
+      flowers: ["#cfe8ff", "#e8d4ff", "#ffe9a8"],
+    },
+    desert: {
+      bank: "rgba(104,146,74,0.82)",
+      bankEdge: "rgba(64,92,44,0.9)",
+      bankAccent: "rgba(168,196,112,0.26)",
+      rim: "#e2c07a",
+      rimEdge: "rgba(96,66,28,0.5)",
+      water: "#2b86a7",
+      waterLight: "#6fc8df",
+      waterDeep: "#1a5875",
+      pad: "#5a9f5f",
+      snake: { head: "#ffedc2", mid: "#e5c17f", tail: "#b68a51" },
+      flowers: ["#ffd0a8", "#ffe9a8", "#ffb3c8"],
+    },
+    treasure: {
+      bank: "rgba(72,108,70,0.8)",
+      bankEdge: "rgba(40,64,40,0.9)",
+      bankAccent: "rgba(170,196,110,0.24)",
+      rim: "#e0b85a",
+      rimEdge: "rgba(85,58,22,0.6)",
+      water: "#2a5fa5",
+      waterLight: "#79aeea",
+      waterDeep: "#183b72",
+      pad: "#5b9a58",
+      snake: { head: "#fff0b8", mid: "#ecc45e", tail: "#b6872c" },
+      flowers: ["#ffe9a8", "#fffdf4", "#ffd0e2"],
+    },
+  };
+
+  const ambientSnakeState = {
+    initialized: false,
+    lastNow: 0,
+    phase: "grass",
+    phaseTime: 0,
+    path: [],
+    pointIndex: 1,
+    head: { x: 0, y: 0 },
+    dir: { x: 1, y: 0 },
+    body: [],
+    activeCount: 9,
+    grow: 1,
+    swimAngle: -Math.PI / 2,
+  };
+  const AMBIENT_BODY_LENGTH = 9;
+
+  function ambientPoint(norm) {
+    return { x: norm.x * board.width, y: norm.y * board.height };
+  }
+
+  function resetAmbientSnake() {
+    ambientSnakeState.initialized = false;
+    ambientSnakeState.lastNow = 0;
+  }
+
+  function resetAmbientSnakeState() {
+    const st = ambientSnakeState;
+    const start = ambientPoint(AMBIENT_SCENE.grassPath[0]);
+    const spacing = board.unit * 0.42;
+    st.phase = "grass";
+    st.phaseTime = 0;
+    st.path = AMBIENT_SCENE.grassPath.map(ambientPoint);
+    st.pointIndex = 1;
+    st.head = { ...start };
+    st.dir = { x: 1, y: 0 };
+    st.body = Array.from({ length: AMBIENT_BODY_LENGTH }, (_, index) => ({
+      x: start.x - index * spacing,
+      y: start.y,
+    }));
+    st.activeCount = AMBIENT_BODY_LENGTH;
+    st.grow = 1;
+    st.swimAngle = AMBIENT_SCENE.pond.entryAngle;
+  }
+
+  function setAmbientPath(normPoints) {
+    ambientSnakeState.path = normPoints.map(ambientPoint);
+    ambientSnakeState.pointIndex = 1;
+  }
+
+  function moveAmbientSnake(dt, speedPx) {
+    const st = ambientSnakeState;
+    const target = st.path[st.pointIndex];
+    if (!target) return true;
+    const dx = target.x - st.head.x;
+    const dy = target.y - st.head.y;
+    const dist = Math.hypot(dx, dy);
+    const step = speedPx * dt;
+    if (dist <= step || dist < 0.001) {
+      st.head.x = target.x;
+      st.head.y = target.y;
+      st.pointIndex += 1;
+      return st.pointIndex >= st.path.length;
+    }
+    st.dir = { x: dx / dist, y: dy / dist };
+    st.head.x += (dx / dist) * step;
+    st.head.y += (dy / dist) * step;
+    return false;
+  }
+
+  function followAmbientSnakeBody() {
+    const st = ambientSnakeState;
+    const spacing = board.unit * 0.42;
+    for (let i = 1; i < st.body.length; i += 1) {
+      const prev = st.body[i - 1];
+      const cur = st.body[i];
+      const dx = prev.x - cur.x;
+      const dy = prev.y - cur.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > spacing) {
+        cur.x = prev.x - (dx / dist) * spacing;
+        cur.y = prev.y - (dy / dist) * spacing;
+      }
+    }
+  }
+
+  function drawAmbientGardenStatic(c, view, theme) {
+    const { w, h, u } = view;
+    const cfg = AMBIENT_THEMES[theme] || AMBIENT_THEMES.grassland;
+    const scene = AMBIENT_SCENE;
+    const bankX = scene.bank.x * w;
+    const bankY = scene.bank.y * h;
+    const bankRx = scene.bank.rx * w;
+    const bankRy = scene.bank.ry * h;
+    const pondX = scene.pond.x * w;
+    const pondY = scene.pond.y * h;
+    const pondRx = scene.pond.rx * w;
+    const pondRy = scene.pond.ry * h;
+
+    c.save();
+
+    // Soft grass/flower bank around the burrows.
+    c.fillStyle = cfg.bankEdge;
+    c.beginPath();
+    c.ellipse(bankX, bankY + u * 0.09, bankRx * 1.03, bankRy * 1.06, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = cfg.bank;
+    c.beginPath();
+    c.ellipse(bankX, bankY, bankRx, bankRy, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = cfg.bankAccent;
+    for (const [fx, fy, rx, ry] of [
+      [-0.72, -0.12, 0.22, 0.3],
+      [-0.2, -0.36, 0.26, 0.24],
+      [0.36, -0.2, 0.24, 0.28],
+      [0.78, 0.06, 0.18, 0.25],
+      [0.08, 0.26, 0.3, 0.2],
+    ]) {
+      c.beginPath();
+      c.ellipse(
+        bankX + bankRx * fx,
+        bankY + bankRy * fy,
+        bankRx * rx,
+        bankRy * ry,
+        0,
+        0,
+        Math.PI * 2,
+      );
+      c.fill();
+    }
+
+    // Small themed pond.
+    c.fillStyle = cfg.rimEdge;
+    c.beginPath();
+    c.ellipse(pondX, pondY + u * 0.07, pondRx + u * 0.13, pondRy + u * 0.11, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = cfg.rim;
+    c.beginPath();
+    c.ellipse(pondX, pondY, pondRx + u * 0.04, pondRy + u * 0.04, 0, 0, Math.PI * 2);
+    c.fill();
+    const pondGradient = c.createRadialGradient(
+      pondX - pondRx * 0.28,
+      pondY - pondRy * 0.34,
+      pondRx * 0.08,
+      pondX,
+      pondY,
+      pondRx * 1.05,
+    );
+    pondGradient.addColorStop(0, cfg.waterLight);
+    pondGradient.addColorStop(0.55, cfg.water);
+    pondGradient.addColorStop(1, cfg.waterDeep);
+    c.fillStyle = pondGradient;
+    c.beginPath();
+    c.ellipse(pondX, pondY, pondRx, pondRy, 0, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = "rgba(230, 250, 255, 0.26)";
+    c.lineWidth = Math.max(1, u * 0.03);
+    c.beginPath();
+    c.ellipse(pondX - pondRx * 0.12, pondY - pondRy * 0.14, pondRx * 0.64, pondRy * 0.58, 0, Math.PI * 0.9, Math.PI * 1.65);
+    c.stroke();
+
+    // Lily pads and small lotus blossoms.
+    for (const [fx, fy, fr, flower] of [
+      [-0.42, -0.22, 0.2, true],
+      [0.28, 0.08, 0.17, true],
+      [-0.08, 0.36, 0.15, false],
+      [0.48, -0.34, 0.12, false],
+    ]) {
+      const px = pondX + pondRx * fx;
+      const py = pondY + pondRy * fy;
+      const padRadius = pondRx * fr;
+      c.fillStyle = "rgba(10, 35, 35, 0.28)";
+      c.beginPath();
+      c.ellipse(px + u * 0.04, py + u * 0.06, padRadius, padRadius * 0.62, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = cfg.pad;
+      c.beginPath();
+      c.ellipse(px, py, padRadius, padRadius * 0.6, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = "rgba(225, 250, 220, 0.22)";
+      c.beginPath();
+      c.ellipse(px - padRadius * 0.25, py - padRadius * 0.2, padRadius * 0.42, padRadius * 0.22, 0, 0, Math.PI * 2);
+      c.fill();
+      if (flower) {
+        c.fillStyle = cfg.flowers[0];
+        for (let k = 0; k < 6; k += 1) {
+          const angle = (k * Math.PI * 2) / 6;
+          c.beginPath();
+          c.ellipse(
+            px + Math.cos(angle) * u * 0.12,
+            py - u * 0.08 + Math.sin(angle) * u * 0.08,
+            u * 0.1,
+            u * 0.055,
+            angle,
+            0,
+            Math.PI * 2,
+          );
+          c.fill();
+        }
+        c.fillStyle = "#ffe08a";
+        c.beginPath();
+        c.arc(px, py - u * 0.08, u * 0.055, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+
+    // Two earthy burrows on the bank.
+    for (const holeNorm of [scene.holeA, scene.holeB]) {
+      const hx = holeNorm.x * w;
+      const hy = holeNorm.y * h;
+      const hrx = w * 0.034;
+      const hry = h * 0.024;
+      c.fillStyle = cfg.rimEdge;
+      c.beginPath();
+      c.ellipse(hx, hy + hry * 0.25, hrx * 1.12, hry * 1.12, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = cfg.rim;
+      c.beginPath();
+      c.ellipse(hx, hy, hrx, hry, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = "#1b130d";
+      c.beginPath();
+      c.ellipse(hx, hy + hry * 0.12, hrx * 0.72, hry * 0.68, 0, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = "rgba(255, 240, 210, 0.2)";
+      c.lineWidth = Math.max(1, u * 0.025);
+      c.beginPath();
+      c.ellipse(hx - hrx * 0.12, hy - hry * 0.1, hrx * 0.7, hry * 0.62, 0, Math.PI * 1.05, Math.PI * 1.65);
+      c.stroke();
+    }
+
+    c.restore();
+  }
+
+  function drawAmbientGardenFlowers(now, theme) {
+    const cfg = AMBIENT_THEMES[theme] || AMBIENT_THEMES.grassland;
+    const colors = cfg.flowers;
+    const u = board.unit;
+    const w = board.width;
+    const h = board.height;
+
+    AMBIENT_SCENE.flowers.forEach((spot, index) => {
+      const bx = spot.x * w;
+      const by = spot.y * h;
+      const sway = Math.sin(now / 850 + index * 1.3) * u * 0.07;
+      const fx = bx + sway;
+      const fy = by - u * 0.44;
+      const color = colors[index % colors.length];
+
+      ctx.save();
+      ctx.globalAlpha = 0.84;
+      ctx.strokeStyle = "#3f7f4f";
+      ctx.lineWidth = Math.max(1.4, u * 0.04);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.quadraticCurveTo(bx + sway * 0.35, by - u * 0.22, fx, fy);
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(63, 127, 79, 0.8)";
+      ctx.beginPath();
+      ctx.ellipse(bx - u * 0.08, by - u * 0.17, u * 0.09, u * 0.04, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(bx + u * 0.09, by - u * 0.24, u * 0.08, u * 0.035, 0.45, 0, Math.PI * 2);
+      ctx.fill();
+
+      for (let k = 0; k < 5; k += 1) {
+        const angle = (k * Math.PI * 2) / 5 + index * 0.3;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.ellipse(
+          fx + Math.cos(angle) * u * 0.075,
+          fy + Math.sin(angle) * u * 0.075,
+          u * 0.055,
+          u * 0.036,
+          angle,
+          0,
+          Math.PI * 2,
+        );
+        ctx.fill();
+      }
+      ctx.fillStyle = "#ffe08a";
+      ctx.beginPath();
+      ctx.arc(fx, fy, u * 0.042, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  function updateAmbientSnake(now) {
+    const st = ambientSnakeState;
+    if (!st.initialized || st.lastNow === 0) {
+      resetAmbientSnakeState();
+      st.initialized = true;
+      st.lastNow = now;
+    }
+    const dt = clamp((now - st.lastNow) / 1000, 0, 0.05);
+    st.lastNow = now;
+    const u = board.unit;
+    const speed = u * 2.0;
+    const scene = AMBIENT_SCENE;
+    const pondCx = scene.pond.x * board.width;
+    const pondCy = scene.pond.y * board.height;
+    const pondRx = scene.pond.rx * board.width;
+    const pondRy = scene.pond.ry * board.height;
+
+    if (st.phase === "grass") {
+      const reached = moveAmbientSnake(dt, speed);
+      followAmbientSnakeBody();
+      if (reached) {
+        st.phase = "enter";
+        st.phaseTime = 0;
+        st.activeCount = AMBIENT_BODY_LENGTH;
+      }
+    } else if (st.phase === "enter") {
+      st.phaseTime += dt;
+      const progress = clamp(st.phaseTime / 0.45, 0, 1);
+      st.activeCount = Math.ceil(AMBIENT_BODY_LENGTH * (1 - progress));
+      if (progress >= 1) {
+        st.phase = "hidden";
+        st.phaseTime = 0;
+        st.activeCount = 0;
+      }
+    } else if (st.phase === "hidden") {
+      st.phaseTime += dt;
+      if (st.phaseTime >= 0.4) {
+        const holeB = ambientPoint(scene.holeB);
+        st.phase = "toPond";
+        st.phaseTime = 0;
+        st.head = { ...holeB };
+        st.body = Array.from({ length: AMBIENT_BODY_LENGTH }, () => ({ ...holeB }));
+        setAmbientPath(scene.toPondPath);
+        st.grow = 0;
+        st.activeCount = 1;
+      }
+    } else if (st.phase === "toPond") {
+      st.phaseTime += dt;
+      st.grow = clamp(st.phaseTime / 0.45, 0, 1);
+      const reached = moveAmbientSnake(dt, speed);
+      followAmbientSnakeBody();
+      st.activeCount = Math.max(1, Math.ceil(AMBIENT_BODY_LENGTH * st.grow));
+      if (reached) {
+        st.phase = "pond";
+        st.phaseTime = 0;
+        st.swimAngle = scene.pond.entryAngle;
+      }
+    } else if (st.phase === "pond") {
+      st.phaseTime += dt;
+      st.swimAngle += 1.65 * dt;
+      st.head.x = pondCx + Math.cos(st.swimAngle) * pondRx;
+      st.head.y = pondCy + Math.sin(st.swimAngle) * pondRy;
+      st.dir = { x: -Math.sin(st.swimAngle), y: Math.cos(st.swimAngle) };
+      followAmbientSnakeBody();
+      st.activeCount = AMBIENT_BODY_LENGTH;
+      if (st.phaseTime >= 5.6) {
+        st.phase = "exitPond";
+        st.phaseTime = 0;
+        st.path = [
+          { x: st.head.x, y: st.head.y },
+          ...scene.exitPondPath.map(ambientPoint),
+        ];
+        st.pointIndex = 1;
+      }
+    } else if (st.phase === "exitPond") {
+      const reached = moveAmbientSnake(dt, speed);
+      followAmbientSnakeBody();
+      if (reached) {
+        st.phase = "grass";
+        st.phaseTime = 0;
+        setAmbientPath(scene.grassPath);
+      }
+    }
+  }
+
+  function drawAmbientSnake(now, theme) {
+    updateAmbientSnake(now);
+    const st = ambientSnakeState;
+    const count = Math.min(st.activeCount, AMBIENT_BODY_LENGTH);
+    if (count <= 0) return;
+
+    const cfg = AMBIENT_THEMES[theme] || AMBIENT_THEMES.grassland;
+    const pal = cfg.snake;
+    const u = board.unit;
+    const pts = st.body.slice(0, count);
+    const head = pts[0];
+
+    ctx.save();
+    ctx.globalAlpha = 0.68;
+
+    if (st.phase === "pond" || st.phase === "exitPond") {
+      const ripple = u * (0.45 + 0.08 * Math.sin(now / 230));
+      ctx.strokeStyle = "rgba(200, 242, 250, 0.36)";
+      ctx.lineWidth = Math.max(1.2, u * 0.035);
+      ctx.beginPath();
+      ctx.ellipse(head.x, head.y + u * 0.08, ripple, ripple * 0.62, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    if (pts.length > 1) {
+      const strokeBody = (width, color) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+        for (let i = pts.length - 2; i >= 0; i -= 1) {
+          ctx.lineTo(pts[i].x, pts[i].y);
+        }
+        ctx.stroke();
+      };
+      strokeBody(u * 0.38, "rgba(18, 26, 24, 0.3)");
+      strokeBody(u * 0.3, pal.mid);
+      strokeBody(u * 0.085, withAlpha(pal.head, 0.42));
+
+      ctx.fillStyle = pal.tail;
+      ctx.beginPath();
+      ctx.arc(pts[pts.length - 1].x, pts[pts.length - 1].y, u * 0.145, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = pal.mid;
+      ctx.beginPath();
+      ctx.arc(head.x, head.y, u * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const radius = u * 0.21;
+    const headGradient = ctx.createRadialGradient(
+      head.x - radius * 0.3,
+      head.y - radius * 0.3,
+      radius * 0.1,
+      head.x,
+      head.y,
+      radius,
+    );
+    headGradient.addColorStop(0, "#ffffff");
+    headGradient.addColorStop(0.4, pal.head);
+    headGradient.addColorStop(1, pal.mid);
+    ctx.fillStyle = headGradient;
+    ctx.beginPath();
+    ctx.arc(head.x, head.y, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(20, 25, 22, 0.34)";
+    ctx.lineWidth = Math.max(1, u * 0.03);
+    ctx.stroke();
+
+    const fx = st.dir.x;
+    const fy = st.dir.y;
+    const sx = -fy;
+    const sy = fx;
+    const eyeForward = u * 0.07;
+    const eyeSide = u * 0.075;
+    const eyeRadius = Math.max(1, u * 0.036);
+    for (const sign of [-1, 1]) {
+      const ex = head.x + fx * eyeForward + sx * eyeSide * sign;
+      const ey = head.y + fy * eyeForward + sy * eyeSide * sign;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+      ctx.beginPath();
+      ctx.arc(ex, ey, eyeRadius * 1.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#1b2925";
+      ctx.beginPath();
+      ctx.arc(ex + fx * eyeRadius * 0.4, ey + fy * eyeRadius * 0.4, eyeRadius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawAmbientGardenDynamic(now, theme) {
+    drawAmbientGardenFlowers(now, theme);
+    drawAmbientSnake(now, theme);
+  }
+
   /* --- Theme dispatcher -------------------------------------------------- */
 
   function drawThemeStatic(view, props, theme) {
@@ -6934,6 +7527,7 @@
     else if (theme === "underground") drawUndergroundStatic(view, props);
     else if (theme === "desert") drawDesertStatic(view, props);
     else if (theme === "treasure") drawTreasureStatic(view, props);
+    drawAmbientGardenStatic(view.c, view, theme);
   }
 
   function drawThemeDynamic(now, props, theme) {
@@ -6942,6 +7536,7 @@
     else if (theme === "underground") drawUndergroundDynamic(now, props);
     else if (theme === "desert") drawDesertDynamic(now, props);
     else if (theme === "treasure") drawTreasureDynamic(now, props);
+    drawAmbientGardenDynamic(now, theme);
   }
 
   function drawThemeBackdrop(now, theme) {
@@ -6960,6 +7555,11 @@
     const width = Math.max(1, Math.round(rect.width * dpr));
     const height = Math.max(1, Math.round(rect.height * dpr));
 
+    const sizeChanged =
+      dom.canvas.width !== width ||
+      dom.canvas.height !== height ||
+      board.width !== width ||
+      board.height !== height;
     if (dom.canvas.width !== width || dom.canvas.height !== height) {
       dom.canvas.width = width;
       dom.canvas.height = height;
@@ -6971,6 +7571,7 @@
     board.cellW = width / COLS;
     board.cellH = height / ROWS;
     board.unit = Math.min(board.cellW, board.cellH);
+    if (sizeChanged) resetAmbientSnake();
   }
 
   function getInterpolationAlpha() {
@@ -8269,6 +8870,463 @@
     }
   }
 
+  /* --- Living pixel garden (homepage sidebar) --------------------------- */
+
+  const HOME_GARDEN_POND = { x: 121, y: 57, rx: 21, ry: 9, entryAngle: -2.25 };
+  const HOME_GARDEN_ENTRY = {
+    x: HOME_GARDEN_POND.x + Math.cos(HOME_GARDEN_POND.entryAngle) * HOME_GARDEN_POND.rx,
+    y: HOME_GARDEN_POND.y + Math.sin(HOME_GARDEN_POND.entryAngle) * HOME_GARDEN_POND.ry,
+  };
+  const HOME_GARDEN = {
+    width: 160,
+    height: 72,
+    bodyLength: 10,
+    bodySpacing: 2.65,
+    speed: 17,
+    holeA: { x: 20, y: 49 },
+    holeB: { x: 92, y: 42 },
+    pond: HOME_GARDEN_POND,
+    grassPath: [
+      { x: 30, y: 51 },
+      { x: 46, y: 43 },
+      { x: 62, y: 44 },
+      { x: 74, y: 49 },
+      { x: 70, y: 58 },
+      { x: 52, y: 60 },
+      { x: 36, y: 58 },
+      { x: 25, y: 54 },
+      { x: 20, y: 49 },
+    ],
+    toPondPath: [{ x: 92, y: 42 }, { x: 96, y: 45 }, { ...HOME_GARDEN_ENTRY }],
+    exitPondPath: [
+      { x: 100, y: 48 },
+      { x: 88, y: 49 },
+      { x: 74, y: 55 },
+      { x: 58, y: 56 },
+      { x: 42, y: 52 },
+      { x: 30, y: 51 },
+    ],
+    flowers: [
+      { x: 10, y: 35, color: "#ef5a5a" },
+      { x: 26, y: 33, color: "#f4c84a" },
+      { x: 42, y: 35, color: "#4a93e6" },
+      { x: 58, y: 32, color: "#ff9bd9" },
+      { x: 76, y: 34, color: "#fffdf4" },
+      { x: 88, y: 31, color: "#ef5a5a" },
+      { x: 108, y: 33, color: "#f4c84a" },
+      { x: 126, y: 34, color: "#ff9bd9" },
+      { x: 144, y: 37, color: "#4a93e6" },
+      { x: 14, y: 60, color: "#f4c84a" },
+      { x: 62, y: 65, color: "#ff9bd9" },
+      { x: 82, y: 61, color: "#fffdf4" },
+      { x: 150, y: 62, color: "#ef5a5a" },
+      { x: 36, y: 67, color: "#ef5a5a" },
+    ],
+    clouds: [
+      { x: 8, y: 4, speed: 2.2, scale: 1 },
+      { x: 62, y: 8, speed: 1.5, scale: 1 },
+      { x: 118, y: 3, speed: 1.8, scale: 1 },
+    ],
+  };
+
+  const homeGardenState = {
+    initialized: false,
+    lastNow: 0,
+    phase: "grass",
+    phaseTime: 0,
+    path: [],
+    pointIndex: 1,
+    head: { x: 30, y: 51 },
+    dir: { x: 1, y: 0 },
+    body: [],
+    activeCount: HOME_GARDEN.bodyLength,
+    grow: 1,
+    swimAngle: HOME_GARDEN_POND.entryAngle,
+  };
+
+  function resetHomeGardenState() {
+    const st = homeGardenState;
+    const start = HOME_GARDEN.grassPath[0];
+    st.phase = "grass";
+    st.phaseTime = 0;
+    st.path = HOME_GARDEN.grassPath;
+    st.pointIndex = 1;
+    st.head = { x: start.x, y: start.y };
+    st.dir = { x: 1, y: 0 };
+    st.body = Array.from({ length: HOME_GARDEN.bodyLength }, (_, index) => ({
+      x: start.x - index * HOME_GARDEN.bodySpacing,
+      y: start.y,
+    }));
+    st.activeCount = HOME_GARDEN.bodyLength;
+    st.grow = 1;
+    st.swimAngle = HOME_GARDEN.pond.entryAngle;
+  }
+
+  function moveHomeGardenAlongPath(dt, speed) {
+    const st = homeGardenState;
+    const target = st.path[st.pointIndex];
+    if (!target) return true;
+    const dx = target.x - st.head.x;
+    const dy = target.y - st.head.y;
+    const dist = Math.hypot(dx, dy);
+    const step = speed * dt;
+    if (dist <= step || dist < 0.001) {
+      st.head.x = target.x;
+      st.head.y = target.y;
+      st.pointIndex += 1;
+      return st.pointIndex >= st.path.length;
+    }
+    st.dir = { x: dx / dist, y: dy / dist };
+    st.head.x += (dx / dist) * step;
+    st.head.y += (dy / dist) * step;
+    return false;
+  }
+
+  function followHomeGardenBody() {
+    const st = homeGardenState;
+    const spacing = HOME_GARDEN.bodySpacing;
+    for (let i = 1; i < st.body.length; i += 1) {
+      const prev = st.body[i - 1];
+      const cur = st.body[i];
+      const dx = prev.x - cur.x;
+      const dy = prev.y - cur.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > spacing) {
+        cur.x = prev.x - (dx / dist) * spacing;
+        cur.y = prev.y - (dy / dist) * spacing;
+      }
+    }
+  }
+
+  function drawPixelCloud(c, x, y, scale) {
+    const s = scale;
+    c.fillStyle = "#fffdf4";
+    c.fillRect(Math.round(x + 3 * s), Math.round(y), 8 * s, 2 * s);
+    c.fillRect(Math.round(x), Math.round(y + 2 * s), 15 * s, 2 * s);
+    c.fillRect(Math.round(x + 4 * s), Math.round(y + 4 * s), 9 * s, 2 * s);
+    c.fillStyle = "#d5ecf6";
+    c.fillRect(Math.round(x + 2 * s), Math.round(y + 5 * s), 11 * s, s);
+  }
+
+  function drawPixelFlower(c, x, y, color, sway) {
+    const baseX = Math.round(x);
+    const baseY = Math.round(y + 7);
+    const fx = Math.round(x + sway);
+    const fy = Math.round(y);
+    c.fillStyle = "#2f7d3f";
+    c.fillRect(baseX, fy + 3, 1, Math.max(1, baseY - fy - 3));
+    if (fx !== baseX) {
+      c.fillRect(Math.min(baseX, fx) + 1, fy + 3, 1, 1);
+    }
+    c.fillStyle = "#3f9e55";
+    c.fillRect(baseX + 1, fy + 5, 2, 1);
+    c.fillRect(baseX - 2, fy + 6, 2, 1);
+    c.fillStyle = "#181818";
+    c.fillRect(fx - 2, fy - 1, 5, 3);
+    c.fillRect(fx - 1, fy - 2, 3, 5);
+    c.fillStyle = color;
+    c.fillRect(fx - 1, fy - 1, 3, 3);
+    c.fillRect(fx, fy - 2, 1, 5);
+    c.fillRect(fx - 2, fy, 5, 1);
+    c.fillStyle = "#f4c84a";
+    c.fillRect(fx, fy, 1, 1);
+    c.fillStyle = "#ffe99a";
+    c.fillRect(fx, fy - 1, 1, 1);
+  }
+
+  function drawHomeGarden(now) {
+    if (!gardenCtx) return;
+    const c = gardenCtx;
+    const W = HOME_GARDEN.width;
+    const H = HOME_GARDEN.height;
+    const st = homeGardenState;
+
+    c.clearRect(0, 0, W, H);
+
+    // Sky + pixel checker.
+    c.fillStyle = "#8fd3ec";
+    c.fillRect(0, 0, W, 27);
+    c.fillStyle = "rgba(255,255,255,0.12)";
+    for (let y = 0; y < 27; y += 6) {
+      for (let x = (y / 6) % 2 === 0 ? 0 : 6; x < W; x += 12) {
+        c.fillRect(x, y, 6, 6);
+      }
+    }
+
+    // Sun.
+    c.fillStyle = "#181818";
+    c.fillRect(144, 3, 11, 11);
+    c.fillStyle = "#f4c84a";
+    c.fillRect(146, 5, 7, 7);
+    c.fillStyle = "#ffe99a";
+    c.fillRect(147, 6, 2, 2);
+    for (const [rx, ry] of [[149, 0], [149, 15], [141, 8], [158, 8]]) {
+      c.fillStyle = "#f4c84a";
+      c.fillRect(rx, ry, 2, 2);
+    }
+
+    // Drifting pixel clouds.
+    HOME_GARDEN.clouds.forEach((cloud) => {
+      const travel = W + 30;
+      const x = (((cloud.x + (now / 1000) * cloud.speed) % travel) + travel) % travel - 15;
+      drawPixelCloud(c, x, cloud.y, cloud.scale);
+    });
+
+    // Ground with pixel checker.
+    c.fillStyle = "#83d58b";
+    c.fillRect(0, 27, W, H - 27);
+    for (let y = 27, row = 0; y < H; y += 8, row += 1) {
+      for (let x = row % 2 === 0 ? 0 : 8; x < W; x += 16) {
+        c.fillStyle = "rgba(36, 116, 66, 0.11)";
+        c.fillRect(x, y, 8, 8);
+      }
+    }
+    // Tiny static grass tufts.
+    c.fillStyle = "#3f9e55";
+    for (const [gx, gy] of [[8, 31], [50, 38], [84, 29], [136, 31], [6, 66], [70, 68], [154, 68], [92, 58]]) {
+      c.fillRect(gx, gy, 1, 3);
+      c.fillRect(gx - 1, gy + 1, 1, 2);
+      c.fillRect(gx + 1, gy + 1, 1, 2);
+    }
+
+    // Pond.
+    const pond = HOME_GARDEN.pond;
+    c.save();
+    c.fillStyle = "#f0d27a";
+    c.beginPath();
+    c.ellipse(pond.x, pond.y, pond.rx + 4, pond.ry + 3.5, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = "#181818";
+    c.beginPath();
+    c.ellipse(pond.x, pond.y, pond.rx + 2, pond.ry + 2, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = "#3f8fd0";
+    c.beginPath();
+    c.ellipse(pond.x, pond.y, pond.rx, pond.ry, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = "#5aa8de";
+    c.beginPath();
+    c.ellipse(pond.x - 2, pond.y - 1, pond.rx - 4, pond.ry - 3, 0, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = "rgba(225, 247, 255, 0.6)";
+    c.lineWidth = 1;
+    for (let i = 0; i < 3; i += 1) {
+      const phase = ((now / 1600) + i * 0.33) % 1;
+      c.globalAlpha = (1 - phase) * 0.6;
+      c.beginPath();
+      c.ellipse(pond.x - 8 + i * 11, pond.y - 4 + (i % 2) * 6, 4 + phase * 7, 1.5 + phase * 2, 0, 0, Math.PI * 2);
+      c.stroke();
+    }
+    c.globalAlpha = 1;
+    c.restore();
+
+    // Lily pads + lotus.
+    for (const [lx, ly, lw] of [[108, 57, 7], [133, 52, 6], [126, 63, 5]]) {
+      c.fillStyle = "#181818";
+      c.fillRect(lx - 1, ly - 1, lw + 2, 5);
+      c.fillStyle = "#58c472";
+      c.fillRect(lx, ly, lw, 3);
+      c.fillStyle = "#3f9e55";
+      c.fillRect(lx + 1, ly + 1, Math.max(1, lw - 3), 1);
+    }
+    // Lotus flower pixels.
+    for (const [fx, fy] of [[110, 54], [134, 49]]) {
+      c.fillStyle = "#181818";
+      c.fillRect(fx - 2, fy - 1, 5, 4);
+      c.fillStyle = "#ff9bd9";
+      c.fillRect(fx - 1, fy, 3, 2);
+      c.fillStyle = "#fffdf4";
+      c.fillRect(fx, fy, 1, 1);
+    }
+    // Reeds on the left pond bank.
+    for (const [rx, rh, tip] of [[97, 11, 4], [100, 8, 0], [144, 10, 3]]) {
+      c.fillStyle = "#1f5a37";
+      c.fillRect(rx, 61 - rh, 1, rh);
+      if (tip > 0) {
+        c.fillStyle = "#7a4a2a";
+        c.fillRect(rx, 61 - rh, 2, tip);
+      }
+    }
+
+    // Burrow holes A (left) and B (upper right).
+    for (const hole of [HOME_GARDEN.holeA, HOME_GARDEN.holeB]) {
+      c.fillStyle = "#181818";
+      c.beginPath();
+      c.ellipse(hole.x, hole.y, 11, 6.5, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = "#8a5a36";
+      c.beginPath();
+      c.ellipse(hole.x, hole.y - 0.6, 9.5, 5.2, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = "#24150f";
+      c.beginPath();
+      c.ellipse(hole.x, hole.y + 0.4, 7, 3.7, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    // Flowing / swaying pixel flowers.
+    HOME_GARDEN.flowers.forEach((flower, index) => {
+      const sway = Math.round(Math.sin(now / 620 + index * 1.25) * 1.6);
+      drawPixelFlower(c, flower.x, flower.y, flower.color, sway);
+    });
+
+    // Pixel butterflies drifting above the grass.
+    for (let i = 0; i < 2; i += 1) {
+      const t = (now / 1000) * (0.6 + i * 0.15) + i * 2.1;
+      const bx = Math.round(64 + 52 * Math.sin(t * 0.7 + i * 1.4) + i * 20);
+      const by = Math.round(38 + 9 * Math.cos(t * 1.1 + i) - i * 2);
+      const flap = Math.floor(now / 130 + i) % 2 === 0;
+      c.fillStyle = "#181818";
+      c.fillRect(bx - 2, by - 1, 5, 3);
+      c.fillStyle = i === 0 ? "#fffdf4" : "#ffe27a";
+      c.fillRect(bx - 1, by, 1, 1);
+      c.fillRect(bx + 1, by, 1, 1);
+      if (flap) {
+        c.fillStyle = i === 0 ? "#ffd0e2" : "#ffb3c8";
+        c.fillRect(bx - 3, by - 2 + (flap ? 0 : 2), 2, 2);
+        c.fillRect(bx + 2, by - 2, 2, 2);
+      }
+    }
+
+    // Ambient pixel snake.
+    if (st.activeCount > 0) {
+      if (st.phase === "pond") {
+        c.save();
+        c.strokeStyle = "rgba(220, 248, 255, 0.8)";
+        c.lineWidth = 1;
+        const rippleRadius = 4 + Math.sin(now / 210) * 1.5;
+        c.beginPath();
+        c.ellipse(Math.round(st.head.x), Math.round(st.head.y) + 1, rippleRadius, rippleRadius * 0.45, 0, 0, Math.PI * 2);
+        c.stroke();
+        c.restore();
+      }
+      const count = Math.min(st.activeCount, HOME_GARDEN.bodyLength);
+      for (let i = count - 1; i >= 0; i -= 1) {
+        const part = st.body[i];
+        const x = Math.round(part.x);
+        const y = Math.round(part.y);
+        const isHead = i === 0;
+        const half = isHead ? 3 : 2;
+        c.fillStyle = "#181818";
+        c.fillRect(x - half - 1, y - half - 1, (half + 1) * 2, (half + 1) * 2);
+        c.fillStyle = isHead
+          ? "#ffe27a"
+          : i >= count - 2
+            ? "#e59a3c"
+            : i % 2 === 0
+              ? "#f4c84a"
+              : "#ffd968";
+        c.fillRect(x - half, y - half, half * 2, half * 2);
+        if (isHead) {
+          c.fillStyle = "#fff6cf";
+          c.fillRect(x - 2, y - 2, 2, 1);
+          c.fillStyle = "#181818";
+          const dx = Math.abs(st.dir.x) >= Math.abs(st.dir.y);
+          if (dx) {
+            const eyeX = st.dir.x >= 0 ? x + 1 : x - 2;
+            c.fillRect(eyeX, y - 2, 1, 1);
+            c.fillRect(eyeX, y + 1, 1, 1);
+            if (Math.floor(now / 420) % 6 === 0) {
+              c.fillStyle = "#ef5a5a";
+              c.fillRect(st.dir.x >= 0 ? x + 4 : x - 5, y, 1, 1);
+            }
+          } else {
+            const eyeY = st.dir.y >= 0 ? y + 1 : y - 2;
+            c.fillRect(x - 2, eyeY, 1, 1);
+            c.fillRect(x + 1, eyeY, 1, 1);
+            if (Math.floor(now / 420) % 6 === 0) {
+              c.fillStyle = "#ef5a5a";
+              c.fillRect(x, st.dir.y >= 0 ? y + 4 : y - 5, 1, 1);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  function updateHomeGarden(now) {
+    if (!gardenCtx) return;
+    const st = homeGardenState;
+    if (!st.initialized || st.lastNow === 0) {
+      resetHomeGardenState();
+      st.initialized = true;
+      st.lastNow = now;
+    }
+    const dt = Math.min(0.05, Math.max(0, (now - st.lastNow) / 1000));
+    st.lastNow = now;
+    const speed = HOME_GARDEN.speed;
+
+    if (st.phase === "grass") {
+      const reached = moveHomeGardenAlongPath(dt, speed);
+      followHomeGardenBody();
+      if (reached) {
+        st.phase = "enter";
+        st.phaseTime = 0;
+        st.activeCount = HOME_GARDEN.bodyLength;
+      }
+    } else if (st.phase === "enter") {
+      st.phaseTime += dt;
+      const progress = clamp(st.phaseTime / 0.45, 0, 1);
+      st.activeCount = Math.ceil(HOME_GARDEN.bodyLength * (1 - progress));
+      if (progress >= 1) {
+        st.phase = "hidden";
+        st.phaseTime = 0;
+        st.activeCount = 0;
+      }
+    } else if (st.phase === "hidden") {
+      st.phaseTime += dt;
+      if (st.phaseTime >= 0.38) {
+        st.phase = "toPond";
+        st.phaseTime = 0;
+        st.head = { ...HOME_GARDEN.holeB };
+        st.body = Array.from({ length: HOME_GARDEN.bodyLength }, () => ({
+          x: HOME_GARDEN.holeB.x,
+          y: HOME_GARDEN.holeB.y,
+        }));
+        st.path = HOME_GARDEN.toPondPath;
+        st.pointIndex = 1;
+        st.grow = 0;
+        st.activeCount = 1;
+      }
+    } else if (st.phase === "toPond") {
+      st.phaseTime += dt;
+      st.grow = clamp(st.phaseTime / 0.45, 0, 1);
+      const reached = moveHomeGardenAlongPath(dt, speed);
+      followHomeGardenBody();
+      st.activeCount = Math.max(1, Math.ceil(HOME_GARDEN.bodyLength * st.grow));
+      if (reached) {
+        st.phase = "pond";
+        st.phaseTime = 0;
+        st.swimAngle = HOME_GARDEN.pond.entryAngle;
+      }
+    } else if (st.phase === "pond") {
+      st.phaseTime += dt;
+      st.swimAngle += 1.65 * dt;
+      st.head.x = HOME_GARDEN.pond.x + Math.cos(st.swimAngle) * HOME_GARDEN.pond.rx;
+      st.head.y = HOME_GARDEN.pond.y + Math.sin(st.swimAngle) * HOME_GARDEN.pond.ry;
+      st.dir = { x: -Math.sin(st.swimAngle), y: Math.cos(st.swimAngle) };
+      followHomeGardenBody();
+      st.activeCount = HOME_GARDEN.bodyLength;
+      if (st.phaseTime >= 5.4) {
+        st.phase = "exitPond";
+        st.phaseTime = 0;
+        st.path = [{ x: st.head.x, y: st.head.y }, ...HOME_GARDEN.exitPondPath];
+        st.pointIndex = 1;
+      }
+    } else if (st.phase === "exitPond") {
+      const reached = moveHomeGardenAlongPath(dt, speed);
+      followHomeGardenBody();
+      if (reached) {
+        st.phase = "grass";
+        st.phaseTime = 0;
+        st.path = HOME_GARDEN.grassPath;
+        st.pointIndex = 1;
+      }
+    }
+
+    drawHomeGarden(now);
+  }
+
   function gameLoop(now) {
     const deltaMs = Math.min(now - lastFrameTime, 50);
     lastFrameTime = now;
@@ -8324,6 +9382,7 @@
       uiAccumulator = 0;
     }
 
+    updateHomeGarden(now);
     drawScene(now);
     window.requestAnimationFrame(gameLoop);
   }
@@ -8414,6 +9473,8 @@
         getSpeedMultiplier,
         canSplit,
         getSplitHint,
+        homeGardenState,
+        ambientSnakeState,
         getCurrentUser: () => currentUser,
         loadAccounts: () => loadAccounts().users.map(publicUser),
         createPlayerAccount,

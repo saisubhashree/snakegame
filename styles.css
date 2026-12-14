@@ -5792,3 +5792,39 @@ body.is-home .icon-btn.needs-unlock {
     font-size: 0.41rem;
   }
 }
+
+/* --------------------------------------------------------------------------
+   12. Living pixel garden panel (homepage + sidebar)
+   -------------------------------------------------------------------------- */
+
+body.is-home .panel--garden {
+  background:
+    linear-gradient(180deg, rgba(143, 211, 236, 0.35), rgba(255, 253, 244, 0) 44%),
+    var(--px-white);
+}
+
+.garden-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 160 / 72;
+  height: auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: var(--px-sky);
+  border: 3px solid var(--px-black);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--px-black);
+}
+
+.garden-note {
+  margin-top: 9px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+@media (max-width: 390px) {
+  .garden-canvas {
+    border-width: 2px;
+    box-shadow: 2px 2px 0 var(--px-black);
+  }
+}

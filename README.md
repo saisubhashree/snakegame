@@ -111,6 +111,9 @@ Use the **Login / Sign up** button in the top bar (or the player button on the c
   - **Underground Soil** — brown earth strata, curling roots, cracks, buried stones, pebbles, worms and drifting dirt motes.
   - **Desert** — warm dunes, sand ripples, cacti, rocks, dry shrubs, a rolling tumbleweed and swaying foreground cacti.
   - **Treasure Vault** — an open overflowing treasure chest, scattered gold coin piles, crowns, necklaces, goblets, a royal orb and scepter, rubies, emeralds, sapphires, diamonds, amethysts and topazes.
+- **Living pixel garden on the homepage:** the “Living Garden” sidebar panel is a low-resolution, pixelated canvas scene with drifting clouds, a pixel sun, swaying outlined flowers, two butterflies, two burrows and a fenced-in pond. A tiny golden pixel basilisk roams the grass, slips into one burrow, reappears from the other, slides into the pond, swims around it for several seconds with pixel ripples, climbs out and wanders the grass again in a continuous loop.
+- **Ambient garden on every level canvas:** each realm gets a themed bottom-left vignette drawn behind hazards and gameplay — a grassy bank with swaying thematic flowers, two burrow holes, and a small pond with lily pads and lotus blossoms. A small, semi-transparent decorative snake loops through the scene: roams the grass → enters burrow A → emerges from burrow B → enters the pond and swims around for a bit → exits and wanders the grass again. Scene colours adapt to Grassland, Lotus Pond, Underground Soil, Desert and Treasure Vault.
+- **Purely decorative:** the garden snake and flowers never touch, block, collide with or alter the player's snakes, hazards, targets, clocks, lives or orbs; they are painted into the backdrop layer behind the playfield contents.
 - **Reactive, non-interrupting:** backdrops never change grid movement, hitboxes, timers or scoring. They only react visually — water rings and droplets, bending/swept grass, dirt crumbs, sand puffs, and treasure glints/sparkles spawn as your snakes move. The brief pop-up names the realm and notes that it is purely cosmetic.
 
 ## Level list
@@ -177,7 +180,7 @@ The game auto-pauses when the tab is hidden.
 - **HUD:** signed score / target, level `xx/20`, regular clock or special hunter timer (`NEXT` / `HUNT`), lives pips, Split button when available, pause and restart.
 - **Status bar:** orb counter (`ORBS n/10`, highlighted at 10), active effect chips (frozen countdown, pace multiplier, white hunter state) and level type.
 - **Canvas:** living Grassland / Lotus Pond / Underground Soil / Desert / Treasure Vault backdrop, coloured numeric orbs, bombs with fuses and danger rings, frosted ice crystals, numbered portal pairs, grey corner hunter hole, main/split/white snakes, particles and floating score text.
-- **Sidebar:** selected level brief + feature tags + campaign progress, orb value legend, and lives panel.
+- **Sidebar:** Living Garden animated pixel canvas, selected level brief + feature tags + campaign progress, orb value legend, and lives panel.
 - **Pixel overlays:** campaign map, pre-level brief, pause, level failed and level cleared / campaign complete all use pixel cards with RGB accents and black/white outlines while keeping keyboard focus handling and reduced-motion support.
 
 ## Project structure
