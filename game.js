@@ -31,9 +31,8 @@
   const ROWS = 18;
 
   const MAX_LIVES = 5;
+  // One lost life regenerates every hour, one at a time up to 5.
   const HOUR_MS = 60 * 60 * 1000;
-  // When all five lives are gone, play locks for five hours (1 hour per life).
-  const LIFE_LOCK_MS = MAX_LIVES * HOUR_MS;
   const NEGATIVE_FLOOR = -25;
   const NORMAL_LEVEL_MS = 90_000; // Regular levels: 1.5 minutes.
 
@@ -682,7 +681,7 @@
       selectedLevel: 1,
       muted: false,
       lives: MAX_LIVES,
-      lockUntil: 0,
+      nextLifeAt: 0,
       lifeDay: todayKey(),
     };
   }
@@ -715,7 +714,6 @@
     const lives = Number.isFinite(livesRaw)
       ? Math.min(MAX_LIVES, Math.max(0, Math.floor(livesRaw)))
       : MAX_LIVES;
-    const lockUntil = Number(parsed?.lockUntil) || 0;
     const lifeDay =
       typeof parsed?.lifeDay === "string" ? parsed.lifeDay : todayKey();
     const selectedRaw = Number(parsed?.selectedLevel) || 1;
@@ -724,6 +722,19 @@
       Math.max(1, Math.floor(selectedRaw)),
     );
 
+    // Migrate older saves that stored a 5-hour lock timestamp into the new
+    // hourly "next life" timestamp.
+    const rawNextLifeAt = Number(parsed?.nextLifeAt);
+    let nextLifeAt =
+      Number.isFinite(rawNextLifeAt) && rawNextLifeAt > 0 ? rawNextLifeAt : 0;
+    if (!nextLifeAt) {
+      const legacyLockUntil = Number(parsed?.lockUntil) || 0;
+      if (legacyLockUntil > 0) {
+        nextLifeAt = Math.max(0, legacyLockUntil - (MAX_LIVES - 1) * HOUR_MS);
+      }
+    }
+    if (lives >= MAX_LIVES) nextLifeAt = 0;
+
     return {
       unlocked,
       cleared,
@@ -731,7 +742,7 @@
       selectedLevel,
       muted: parsed?.muted === true,
       lives,
-      lockUntil,
+      nextLifeAt,
       lifeDay,
     };
   }
@@ -767,7 +778,7 @@
           selectedLevel: save.selectedLevel,
           muted: save.muted,
           lives: save.lives,
-          lockUntil: save.lockUntil,
+          nextLifeAt: save.nextLifeAt,
           lifeDay: save.lifeDay,
         }),
       );
@@ -1008,10 +1019,13 @@
 
   /*
    * Lives model:
-   *   - 5 lives reset at the start of each local day.
+   *   - 5 lives per local day.
    *   - Failure, Restart and Quit each spend 1 life.
-   *   - Spending the last life locks play for 5 hours (1 hour per life).
-   *   - When the lock expires (or a new day starts), all 5 lives return.
+   *   - Whenever a life is missing, one life regenerates every hour, one at a
+   *     time, up to 5. The timer keeps ticking down on a hourly schedule even
+   *     after the player uses a freshly regenerated life.
+   *   - At 0 lives play is paused only until the next hourly life arrives; as
+   *     soon as 1 life is back the player can start a level again.
    */
   function syncLives(now = Date.now()) {
     let changed = false;
@@ -1020,43 +1034,53 @@
     if (save.lifeDay !== day) {
       save.lifeDay = day;
       save.lives = MAX_LIVES;
-      save.lockUntil = 0;
+      save.nextLifeAt = 0;
       changed = true;
     }
 
-    if (save.lives <= 0) {
-      if (!save.lockUntil || save.lockUntil <= 0) {
-        // Recover gracefully from a partial/legacy save with zero lives.
-        save.lockUntil = now + LIFE_LOCK_MS;
-        changed = true;
-      } else if (now >= save.lockUntil) {
-        save.lives = MAX_LIVES;
-        save.lockUntil = 0;
+    if (save.lives >= MAX_LIVES) {
+      if (save.nextLifeAt !== 0) {
+        save.nextLifeAt = 0;
         changed = true;
       }
-    }
-
-    if (save.lives > 0 && save.lockUntil !== 0) {
-      save.lockUntil = 0;
+    } else if (!save.nextLifeAt || save.nextLifeAt <= 0) {
+      save.nextLifeAt = now + HOUR_MS;
       changed = true;
+    } else {
+      let guard = 0;
+      while (
+        save.lives < MAX_LIVES &&
+        now >= save.nextLifeAt &&
+        guard < MAX_LIVES + 2
+      ) {
+        save.lives += 1;
+        save.nextLifeAt =
+          save.lives >= MAX_LIVES ? 0 : save.nextLifeAt + HOUR_MS;
+        changed = true;
+        guard += 1;
+      }
     }
 
     if (changed) persistSave();
     return changed;
   }
 
-  function getLockRemainingMs(now = Date.now()) {
-    if (save.lives > 0) return 0;
-    return Math.max(0, save.lockUntil - now);
+  function getNextLifeRemainingMs(now = Date.now()) {
+    if (save.lives >= MAX_LIVES) return 0;
+    const nextAt = save.nextLifeAt > 0 ? save.nextLifeAt : now + HOUR_MS;
+    return Math.max(0, nextAt - now);
   }
 
   function spendLife() {
     syncLives();
     if (save.lives <= 0) return false;
 
+    const wasFull = save.lives >= MAX_LIVES;
     save.lives -= 1;
-    if (save.lives === 0) {
-      save.lockUntil = Date.now() + LIFE_LOCK_MS;
+    // Start the hourly regeneration clock on the first missing life, or keep
+    // the already-running hourly schedule when more lives are spent.
+    if (wasFull || !save.nextLifeAt || save.nextLifeAt <= 0) {
+      save.nextLifeAt = Date.now() + HOUR_MS;
     }
     persistSave();
     return true;
@@ -1807,7 +1831,7 @@
   let swipeStart = null;
   let announceTimer = 0;
   let recordSoundTimer = 0;
-  let lockUiStamp = "";
+  let lifeUiStamp = "";
 
   /* ==========================================================================
      5. Small helpers
@@ -2711,49 +2735,57 @@
     syncAccountButton();
   }
 
-  function refreshSidebarLivesUI() {
+  function refreshSidebarLivesUI(now = Date.now()) {
+    syncLives(now);
     const lives = save.lives;
-    const locked = lives <= 0;
-    const lockMs = getLockRemainingMs();
+    const empty = lives <= 0;
+    const nextLifeMs = getNextLifeRemainingMs(now);
 
     syncPips(dom.sideLives, lives);
-    dom.sideLivesText.classList.toggle("is-locked", locked);
+    dom.sideLivesText.classList.toggle("is-locked", empty);
 
-    if (locked) {
+    if (empty) {
       dom.sideLivesText.textContent = "No lives left";
       dom.sideLivesNote.innerHTML =
-        `All 5 lives used. Play is locked for 5 hours (1 hour per life). Lives return in <strong>${formatLongCountdown(lockMs)}</strong>.`;
+        `No lives left. Next life returns in <strong>${formatLongCountdown(nextLifeMs)}</strong> (1 life per hour). You can play again as soon as it arrives.`;
     } else {
       dom.sideLivesText.textContent = `${lives} of ${MAX_LIVES} lives left`;
+      const nextText =
+        lives < MAX_LIVES
+          ? ` Next life in ${formatLongCountdown(nextLifeMs)}.`
+          : "";
       dom.sideLivesNote.textContent =
-        "Fail, restart or quit costs 1 life. If all 5 are used, play locks for 5 hours (1 hour per life). Levels unlock in order.";
+        `Fail, restart or quit costs 1 life. Lost lives return one per hour, up to ${MAX_LIVES}.${nextText}`;
     }
   }
 
-  function refreshMenuLivesUI() {
-    syncLives();
+  function refreshMenuLivesUI(now = Date.now()) {
+    syncLives(now);
     const lives = save.lives;
-    const locked = lives <= 0;
-    const lockMs = getLockRemainingMs();
+    const empty = lives <= 0;
+    const nextLifeMs = getNextLifeRemainingMs(now);
 
     syncPips(dom.menuLivesPips, lives);
-    refreshSidebarLivesUI();
+    refreshSidebarLivesUI(now);
 
-    dom.menuLivesBanner.classList.toggle("is-locked", locked);
+    dom.menuLivesBanner.classList.toggle("is-locked", empty);
 
-    if (locked) {
+    if (empty) {
       dom.menuLivesText.textContent = "No lives left";
-      dom.menuLivesTimer.textContent = `Lives return in ${formatLongCountdown(lockMs)} · 5h lock (1h per life)`;
+      dom.menuLivesTimer.textContent = `Next life in ${formatLongCountdown(nextLifeMs)} · 1 life per hour`;
     } else {
       dom.menuLivesText.textContent = `${lives} of ${MAX_LIVES} lives left`;
-      dom.menuLivesTimer.textContent = lives === MAX_LIVES ? "Resets daily" : "5h lock at zero";
+      dom.menuLivesTimer.textContent =
+        lives === MAX_LIVES
+          ? "Resets daily"
+          : `Next life in ${formatLongCountdown(nextLifeMs)} · 1 per hour`;
     }
 
     if (state.status === "menu" || state.status === "brief") {
       const level = LEVELS[clamp(save.selectedLevel, 1, 20) - 1];
       const unlocked = level.id <= save.unlocked;
-      dom.startButton.disabled = locked || !unlocked;
-      if (locked) {
+      dom.startButton.disabled = empty || !unlocked;
+      if (empty) {
         dom.startButton.textContent = "Out of lives";
       } else {
         const verb = save.cleared.includes(level.id) ? "Replay" : "Start";
@@ -3363,20 +3395,25 @@
     announce("Game paused. Press Space to resume.");
   }
 
-  function refreshPauseLivesUI() {
-    syncLives();
+  function refreshPauseLivesUI(now = Date.now()) {
+    syncLives(now);
     const lives = save.lives;
+    const nextLifeMs = getNextLifeRemainingMs(now);
     if (lives <= 1) {
       dom.pauseLivesNote.textContent =
-        "This is your last life. Restarting or quitting will lock play for 5 hours.";
+        "This is your last life. Restarting or quitting spends it; a new life returns 1 hour later.";
       dom.pauseLivesNote.classList.add("is-danger");
     } else {
-      dom.pauseLivesNote.textContent = `${lives} of ${MAX_LIVES} lives left. Restart or quit spends 1.`;
+      const nextText =
+        lives < MAX_LIVES
+          ? ` Next life in ${formatLongCountdown(nextLifeMs)}.`
+          : "";
+      dom.pauseLivesNote.textContent = `${lives} of ${MAX_LIVES} lives left. Restart or quit spends 1.${nextText}`;
       dom.pauseLivesNote.classList.remove("is-danger");
     }
     dom.pauseRestartButton.disabled = lives <= 0;
     dom.quitButton.disabled = lives <= 0;
-    refreshSidebarLivesUI();
+    refreshSidebarLivesUI(now);
   }
 
   function resumeGame() {
@@ -3411,7 +3448,7 @@
 
     if (save.lives <= 0) {
       openCampaignMap({ selected: levelId, silent: true });
-      announce("Restart used your last life. Play is locked for 5 hours.");
+      announce("Restart used your last life. One new life returns in 1 hour.");
       return;
     }
 
@@ -3434,7 +3471,7 @@
     openCampaignMap({ selected: levelId, silent: true });
     announce(
       save.lives <= 0
-        ? "Quit level. That was your last life; play is locked for 5 hours."
+        ? "Quit level. That was your last life; one new life returns in 1 hour."
         : `Quit level. 1 life lost. ${save.lives} lives left.`,
     );
   }
@@ -3453,26 +3490,30 @@
     return reasons[reason] || { label: "LEVEL FAILED", title: "Level <span>failed.</span>" };
   }
 
-  function refreshGameOverLivesUI() {
+  function refreshGameOverLivesUI(now = Date.now()) {
     if (state.status !== "gameover") return;
-    syncLives();
+    syncLives(now);
     const lives = save.lives;
-    const lockMs = getLockRemainingMs();
+    const nextLifeMs = getNextLifeRemainingMs(now);
 
     if (lives > 0) {
       dom.retryButton.disabled = false;
       dom.retryButton.innerHTML = 'Try again <kbd>Enter</kbd>';
       dom.gameOverLockNote.classList.remove("is-locked");
-      dom.gameOverLockNote.textContent = `1 life lost. ${lives} of ${MAX_LIVES} lives remaining.`;
+      const nextText =
+        lives < MAX_LIVES
+          ? ` Next life in ${formatLongCountdown(nextLifeMs)}.`
+          : "";
+      dom.gameOverLockNote.textContent = `1 life lost. ${lives} of ${MAX_LIVES} lives remaining.${nextText}`;
     } else {
       dom.retryButton.disabled = true;
       dom.retryButton.textContent = "Out of lives";
       dom.gameOverLockNote.classList.add("is-locked");
-      const countdown = formatLongCountdown(lockMs);
+      const countdown = formatLongCountdown(nextLifeMs);
       dom.gameOverLockNote.innerHTML =
-        `All 5 lives used. Play locks for 5 hours (1 hour per life). Lives return in <strong>${countdown}</strong>.`;
+        `No lives left. Next life returns in <strong>${countdown}</strong> (1 life per hour). You can play again as soon as it arrives.`;
     }
-    refreshSidebarLivesUI();
+    refreshSidebarLivesUI(now);
   }
 
   function endGame(reason, collisionCell = null) {
@@ -8176,39 +8217,44 @@
 
   function refreshPersistentUI(now) {
     const changed = syncLives(now);
-    const locked = save.lives <= 0;
+    const regenerating = save.lives < MAX_LIVES;
 
-    if (locked) {
-      const countdown = formatLongCountdown(getLockRemainingMs(now));
-      const stamp = countdown;
-      if (stamp !== lockUiStamp) {
-        lockUiStamp = stamp;
+    // Refresh countdowns once per second while any life is regenerating.
+    if (regenerating) {
+      const countdown = formatLongCountdown(getNextLifeRemainingMs(now));
+      const stamp = `${save.lives}|${countdown}`;
+      if (stamp !== lifeUiStamp) {
+        lifeUiStamp = stamp;
         if (state.status === "menu") {
-          refreshMenuLivesUI();
-          dom.menuLivesTimer.textContent = `Lives return in ${countdown} · 5h lock (1h per life)`;
-          dom.sideLivesNote.innerHTML = `All 5 lives used. Play is locked for 5 hours (1 hour per life). Lives return in <strong>${countdown}</strong>.`;
+          refreshMenuLivesUI(now);
+          renderSidebar(getDisplayLevel());
         } else if (state.status === "gameover") {
-          refreshGameOverLivesUI();
+          refreshGameOverLivesUI(now);
+        } else if (state.status === "paused") {
+          refreshPauseLivesUI(now);
+        } else {
+          refreshSidebarLivesUI(now);
         }
+        updateHud();
       }
     } else {
-      lockUiStamp = "";
+      lifeUiStamp = "";
     }
 
     if (changed) {
-      lockUiStamp = "";
+      lifeUiStamp = "";
       if (state.status === "menu") {
-        refreshMenuLivesUI();
+        refreshMenuLivesUI(now);
         renderSidebar(getDisplayLevel());
         updateHud();
       } else if (state.status === "brief") {
-        refreshMenuLivesUI();
+        refreshMenuLivesUI(now);
         updateHud();
       } else if (state.status === "gameover") {
-        refreshGameOverLivesUI();
+        refreshGameOverLivesUI(now);
         updateHud();
       } else if (state.status === "paused") {
-        refreshPauseLivesUI();
+        refreshPauseLivesUI(now);
         updateHud();
       } else {
         if (state.status === "playing" && !state.levelData) return;
@@ -8217,9 +8263,9 @@
     }
 
     if (state.status === "menu") {
-      refreshMenuLivesUI();
+      refreshMenuLivesUI(now);
     } else {
-      refreshSidebarLivesUI();
+      refreshSidebarLivesUI(now);
     }
   }
 

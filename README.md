@@ -77,8 +77,10 @@ A grey hole sits in a corner of every special level.
 - **Failing a level, restarting a level or quitting a level each costs 1 life.**
 - Clearing a level costs no life. Retrying right after a failure opens the level brief without charging an extra life for the failure that just happened.
 - Restart and Quit are both available from the Pause overlay (Restart is also on the HUD while playing). Both clearly warn that 1 life is lost.
-- When all 5 lives are used, play locks for **5 hours (1 hour per life)** and a live countdown is shown. When the lock ends, all 5 lives return.
-- Lives, lock expiry, muted sound, cleared levels, unlocked levels, selected level and per-level best scores persist per profile in `localStorage`:
+- **Hourly life regeneration:** whenever a life is missing, one lost life regenerates **every hour**, one at a time, up to 5 (a full refill from zero takes 5 hours).
+- If all 5 lives are used, play is blocked only until the **next single life arrives after 1 hour**. As soon as that 1 life returns, the Start button unlocks and the player can play with it while the remaining lives continue regenerating hour by hour. The hourly timer keeps ticking on schedule even if a freshly regained life is spent.
+- Live countdowns show the time to the next life (`Next life in 0:59:59`) in the menu, sidebar, pause overlay and game-over overlay, and the Start button enables automatically the moment a life is regained.
+- Lives, hourly regeneration timer, muted sound, cleared levels, unlocked levels, selected level and per-level best scores persist per profile in `localStorage`:
   - Guest save: `basilisk-realm:campaign:v1`
   - Player account registry: `basilisk-realm:accounts:v1`
   - Active session: `basilisk-realm:session:v1`
@@ -93,7 +95,7 @@ Use the **Login / Sign up** button in the top bar (or the player button on the c
 - **Switch player / Log out** from the account modal. Logged-in players can keep playing, switch directly to another profile or log out to Guest.
 - **Session remembered:** reloading the page restores the last signed-in player and their save.
 - **Guest mode** still works without an account; guest progress stays separate from every player profile.
-- **Per-profile progress:** unlocked levels, cleared levels, best scores, target selection, daily lives, 5-hour lockout, selected level and mute setting are all stored separately for each player.
+- **Per-profile progress:** unlocked levels, cleared levels, best scores, target selection, daily lives, hourly life-regeneration timer, selected level and mute setting are all stored separately for each player.
 - **Password handling:** passwords are salted and hashed with SHA-256 via Web Crypto (with a deterministic fallback if Web Crypto is unavailable, e.g. `file://`). Plain-text passwords are never stored.
 - **Scope:** this is a static front-end game with no server backend, so accounts and progress live in this browser on this device only (`localStorage`). They are local player profiles, not cloud-synced accounts; clearing site data removes them.
 - Opening the account modal from inside a level pauses the game first. Closing the modal returns to where you were; logging in/switching/logging out returns to that profile's campaign map.
@@ -171,7 +173,7 @@ The game auto-pauses when the tab is hidden.
 ## Interface
 
 - **Account bar & modal:** top-bar profile chip (Guest or signed-in player name + initial) and a pixel account modal with Guest/signed-in status, Log in / Sign up tabs, validation messages, Switch player, Log out and Continue as guest.
-- **Campaign map (pixel home overlay):** 20 RGB realm-coloured level tiles (cleared/locked/special badges), daily lives banner with lock countdown, selected level preview, player account button and pixel sidebar panels.
+- **Campaign map (pixel home overlay):** 20 RGB realm-coloured level tiles (cleared/locked/special badges), daily lives banner with next-life countdown, selected level preview, player account button and pixel sidebar panels.
 - **HUD:** signed score / target, level `xx/20`, regular clock or special hunter timer (`NEXT` / `HUNT`), lives pips, Split button when available, pause and restart.
 - **Status bar:** orb counter (`ORBS n/10`, highlighted at 10), active effect chips (frozen countdown, pace multiplier, white hunter state) and level type.
 - **Canvas:** living Grassland / Lotus Pond / Underground Soil / Desert / Treasure Vault backdrop, coloured numeric orbs, bombs with fuses and danger rings, frosted ice crystals, numbered portal pairs, grey corner hunter hole, main/split/white snakes, particles and floating score text.
@@ -218,7 +220,7 @@ Most rules live near the top of `game.js`:
 - `MAX_ORBS`, `BALL_SPAWN_MS`, `BALL_LIFETIME_MS` — orb board cap and timing.
 - `FREEZE_MS`, `WHITE_CYCLE_MS`, `WHITE_CHASE_MS` — frozen and white hunter timings.
 - `SPLIT_MIN_SCORE`, `SPLIT_MIN_LENGTH`, `SEGMENT_PENALTY` — division requirements and cut penalty.
-- `MAX_LIVES`, `HOUR_MS`, `LIFE_LOCK_MS` — daily lives and 5-hour lockout.
+- `MAX_LIVES`, `HOUR_MS` — daily lives and the hourly one-life-at-a-time regeneration timer.
 - `NEGATIVE_FLOOR`, `NORMAL_LEVEL_MS` — score floor and regular level clock.
 
 ## Browser support
