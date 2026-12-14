@@ -1,126 +1,204 @@
-# NEON SERPENT
+# BASILISK REALM — 20-Level Campaign
 
-A modern, arcade-style take on the classic snake game. It is a single-page game
-built with vanilla HTML, CSS and JavaScript — no frameworks, no build step, no
-external images, and no downloads. The neon artwork, animations, particles and
-sound effects are all generated in the browser.
+A playful snake campaign built with vanilla HTML, CSS and JavaScript — no frameworks, no build step, no external images and no downloads. Every visual, particle and sound effect is generated in the browser. The entire UI uses a pixel-art RGB interface with black/white outlines, while the canvas playfield (snake, orbs, hazards and living realm backdrop) stays smooth and unpixelated.
 
 ## Run it
 
-You can open `index.html` directly, but a local web server is recommended so
-that browser storage and audio behave consistently:
+You can open `index.html` directly, but a local web server is recommended so browser storage and audio behave consistently:
 
 ```bash
-cd snakegame
+cd snakegamewebapp
 python3 -m http.server 8000
 ```
 
 Then visit **http://localhost:8000**.
 
-## What makes it different from a basic snake game?
+## Campaign at a glance
 
-- **Three distinct modes**
-  - **Classic** — solid walls, balanced starting pace.
-  - **Portal** — every edge wraps around, and the game starts faster.
-  - **Sprint** — a 60-second score attack with walls and the fastest pace.
-- **Combo scoring** — keep eating fruit within 4.2 seconds to build a multiplier
-  up to ×9. A draining combo bar shows how much time is left.
-- **Golden fruit** — every fifth fruit becomes a golden star worth 5× the normal
-  score. It reverts to a normal fruit after seven seconds, so it rewards risk.
-- **Three power-ups**
-  - **Frenzy** doubles all fruit points for 8 seconds.
-  - **Slow-mo** stretches the movement interval for 7 seconds.
-  - **Phase** lets the snake pass through walls and its own body for 6.5 seconds.
-- **Rising pace and levels** — every fruit makes the snake a little faster. A
-  level-up notification appears every five fruit.
-- **Juicy presentation** — glowing gradients, particles, floating score text,
-  screen shake, a subtle CRT effect, a tongue-flick animation and dynamic colour
-  palettes for each active power-up.
-- **Procedural arcade audio** — sound is synthesised with the Web Audio API, so
-  there are no audio files to download. Mute is remembered between sessions.
-- **Personal records** — best scores are saved separately for each mode in
-  `localStorage`, with a personal-best target shown on the start screen.
-- **Desktop and touch controls** — keyboard, swipe gestures and an on-screen
-  D-pad, plus landscape/phone-friendly full-screen menus.
-- **Comfort features** — pause when the tab is hidden, reduced-motion support,
-  visible keyboard focus, an accessible live-status region and semantic buttons.
+- **20 levels** with individual point targets, hazard mixes and pacing.
+- **Levels 4, 8, 12, 16 and 20 are SPECIAL levels** — untimed, with a white hunter snake and a harder mix of every mechanic. They get progressively harder (`4 < 8 < 12 < 16 < 20`).
+- **All other levels are regular levels** with a **90-second (1.5 minute) clock**. Their pace, targets and hazards increase progressively and stay below the special levels.
+- **Note pop-up before every level** explains the extra features active in that level and the rules to remember, tagging newly introduced rules with `NEW`.
+- **5 daily lives** and a persistent campaign map saved locally in the browser.
+
+## Orb values & scoring
+
+Orbs stay on the board for a limited time and up to 10 are present at once.
+
+| Orb | Points | Growth effect |
+| --- | ---: | --- |
+| **Blue** | **+3** | Grows the snake by 1 segment |
+| **Green** | **+2** | Grows the snake by 1 segment |
+| **Pink** | **+4** | Grows the snake by 1 segment |
+| **Red** | **-5** | Shrinks the snake by 1 segment |
+| **Black** | **-3** | Shrinks the snake by 1 segment |
+
+- **Ten-orb corruption:** the moment 10 orbs are on the board, 3 random orbs turn red (`-5`) and 2 turn black (`-3`). The remaining 5 are blue, green or pink.
+- **Score floor:** if your score reaches **-25** at any moment, the level ends immediately.
+- **Level target:** reach the level's target score before the clock runs out (regular levels) or while surviving the white hunter (special levels). Clearing a level unlocks the next one.
+- **Orb expiry:** expiring orbs blink and show a countdown ring before vanishing.
+
+## Hazards & features
+
+### Bombs
+Bombs sit on the grid. Entering a bomb cell with any of your snake heads causes instant game over.
+
+### Frozen blocks
+Entering a frozen cell freezes that snake for **7 seconds**. The level clock, orb spawning/expiry and the white snake keep moving while it is frozen. The frozen snake shows a ring and countdown.
+
+### Teleport holes
+Holes come in linked pairs marked with a number and a matching colour. Entering one hole makes the snake head exit from its twin. Holes never overlap bombs, ice, the grey hunter hole or orb spawn cells.
+
+### Division (levels 9–20)
+Once you have **20+ points** and at least **4 snake segments**, press `Q` or tap **Split**:
+
+- Your tail half becomes an **autonomous snake** that hunts for positive orbs and avoids hazards.
+- Each division doubles the pace and speeds up orb spawning and fading (`×2`, `×4`, `×8`…).
+- Existing orbs also begin fading twice as fast at the moment of division.
+- Split collision rules:
+  - **Head-on** between your divided snakes → instant game over.
+  - **Head hits another snake's body** → the victim is cut from that segment back; you lose **1 point per removed segment**; the colliding snake does not grow from the hit.
+  - **Head hits another snake's tail** → the entire victim snake is devoured, losing points for its whole length; the colliding snake does not grow.
+
+### White hunter (special levels)
+A grey hole sits in a corner of every special level.
+
+- On a 10-second cycle the **white snake** emerges from the grey hole.
+- It hunts the player's snake for **10 seconds**, then returns to the grey hole before re-emerging later.
+- **Any contact** between the white snake and any of your snakes is instant game over.
+- Later special levels have a faster, longer and smarter hunter (`greedy` → shortest-path `hunter` → predictive lead), paired with denser hazards.
+
+## Lives
+
+- You have **5 lives per local day** (reset automatically when the date changes).
+- **Failing a level, restarting a level or quitting a level each costs 1 life.**
+- Clearing a level costs no life. Retrying right after a failure opens the level brief without charging an extra life for the failure that just happened.
+- Restart and Quit are both available from the Pause overlay (Restart is also on the HUD while playing). Both clearly warn that 1 life is lost.
+- When all 5 lives are used, play locks for **5 hours (1 hour per life)** and a live countdown is shown. When the lock ends, all 5 lives return.
+- Lives, lock expiry, muted sound, cleared levels, unlocked levels, selected level and per-level best scores persist in `localStorage` under `basilisk-realm:campaign:v1`.
+
+## Visual style & living realms
+
+- **Fang logo:** the top-left logo mark is a pair of white snake fangs with a black outline and gum arch (also used for the favicon).
+- **Pixel interface everywhere outside the canvas:** the campaign map/home screen, top bar, HUD, status chips, sidebar, toast, D-pad, level brief, pause, game-over and level-clear overlays all share the playful pixel-art look — flat RGB red/green/blue/yellow tiles, chunky black borders with white outer rings, hard offset shadows, a sky-blue checker backdrop, and a monospace pixel-style type treatment. There is no neon glow, blur, gradient or chromatic effect in the UI.
+- **Smooth playing surface:** only the canvas playfield stays smooth — snakes, orbs, hazards, particles, floating score text and the living realm backdrop are never pixelated.
+- **Five living realm backdrops** cycle across levels (`level = (id - 1) % 5`):
+  - **Grassland** — grass tufts, wildflowers, mushrooms, butterflies and drifting petals.
+  - **Lotus Pond** — rippling water, lotus pads, blossoms, reeds, stones, koi, and wake rings around swimming snakes.
+  - **Underground Soil** — brown earth strata, curling roots, cracks, buried stones, pebbles, worms and drifting dirt motes.
+  - **Desert** — warm dunes, sand ripples, cacti, rocks, dry shrubs, a rolling tumbleweed and swaying foreground cacti.
+  - **Treasure Vault** — an open overflowing treasure chest, scattered gold coin piles, crowns, necklaces, goblets, a royal orb and scepter, rubies, emeralds, sapphires, diamonds, amethysts and topazes.
+- **Reactive, non-interrupting:** backdrops never change grid movement, hitboxes, timers or scoring. They only react visually — water rings and droplets, bending/swept grass, dirt crumbs, sand puffs, and treasure glints/sparkles spawn as your snakes move. The brief pop-up names the realm and notes that it is purely cosmetic.
+
+## Level list
+
+| # | Level | Type | Realm | Target | Clock | Features |
+| ---: | --- | --- | --- | ---: | --- | --- |
+| 1 | First Bite | Regular | Grassland | 12 | 1:30 | Standard board |
+| 2 | Minefield | Regular | Lotus Pond | 16 | 1:30 | 4 bombs |
+| 3 | Wormholes | Regular | Underground Soil | 18 | 1:30 | 1 teleport pair |
+| 4 | Ghost in the Grid | **Special** | Desert | 22 | No limit | 3 bombs · white hunter (slow, top-right hole) |
+| 5 | Deep Freeze | Regular | Treasure Vault | 22 | 1:30 | 4 frozen blocks |
+| 6 | Cold Iron | Regular | Grassland | 25 | 1:30 | 5 bombs · 3 frozen blocks |
+| 7 | Frost Gates | Regular | Lotus Pond | 28 | 1:30 | 4 bombs · 3 frozen · 1 teleport pair |
+| 8 | Hunting Season | **Special** | Underground Soil | 31 | No limit | 5 bombs · 3 frozen · 1 teleport pair · white hunter (bottom-left) |
+| 9 | Double Trouble | Regular | Desert | 30 | 1:30 | 3 bombs · 1 teleport pair · division |
+| 10 | Split Decision | Regular | Treasure Vault | 32 | 1:30 | 4 bombs · 1 teleport pair · division |
+| 11 | Triple Threat | Regular | Grassland | 34 | 1:30 | 4 bombs · 3 frozen · 1 teleport pair · division |
+| 12 | Pale Pursuit | **Special** | Lotus Pond | 39 | No limit | 6 bombs · 4 frozen · 1 teleport pair · division · white hunter (shortest path, top-left) |
+| 13 | Twin Portals | Regular | Underground Soil | 36 | 1:30 | 4 bombs · 3 frozen · 2 teleport pairs · division |
+| 14 | Bomb Circuit | Regular | Desert | 38 | 1:30 | 6 bombs · 3 frozen · 2 teleport pairs · division |
+| 15 | Overdrive | Regular | Treasure Vault | 40 | 1:30 | 6 bombs · 4 frozen · 2 teleport pairs · division |
+| 16 | White Out | **Special** | Grassland | 50 | No limit | 8 bombs · 5 frozen · 2 teleport pairs · division · predictive white hunter (bottom-right) |
+| 17 | Pressure Point | Regular | Lotus Pond | 45 | 1:30 | 6 bombs · 4 frozen · 2 teleport pairs · division |
+| 18 | Kill Box | Regular | Underground Soil | 47 | 1:30 | 7 bombs · 4 frozen · 2 teleport pairs · division |
+| 19 | Final Gauntlet | Regular | Desert | 49 | 1:30 | 8 bombs · 5 frozen · 3 teleport pairs · division |
+| 20 | The Last Serpent | **Special** | Treasure Vault | 60 | No limit | 9 bombs · 6 frozen · 3 teleport pairs · division · fastest predictive white hunter (top-right) |
+
+Levels are unlocked in order. Cleared levels can be replayed from the campaign map.
+
+## Soundtrack
+
+All music is synthesised live with the Web Audio API — no audio files are downloaded. The `Music` sequencer schedules soft voices (marimba, kalimba, flute, Rhodes-style electric piano, bells, warm pads, sine/triangle bass and gentle echo) with a low background mix.
+
+- **Homepage:** a soft, playful C-major tune with a light swing, marimba melody, warm pad, soft bass and occasional bell sparkles (8-bar loop, 102 BPM).
+- **Five realm tunes** — one for each background theme:
+  - **Grassland:** warm kalimba melody in G major at 82 BPM.
+  - **Lotus Pond:** dreamy flute melody with wide echo in D major at 72 BPM.
+  - **Underground Soil:** mellow Rhodes-style tune in A minor at 66 BPM.
+  - **Desert:** airy flute melody over Em–Cmaj7–G–D at 78 BPM.
+  - **Treasure Vault:** gentle music-box bell melody in F major at 74 BPM.
+- The active tune changes automatically between the home tune and each level's realm tune (including the brief preview). Pausing, failing or clearing a level softly ducks the current tune instead of cutting it off.
+- Browsers require a user gesture before audio can play, so the soundtrack starts on your first click, tap or key press. Turning the tab hidden fades the music to silence and restores it when you return.
+- The speaker button / `M` mutes and unmutes both sound effects and music, and the setting is remembered.
 
 ## Controls
 
 | Action | Control |
 | --- | --- |
 | Steer | Arrow keys or `W` `A` `S` `D` |
-| Steer on touch | Swipe on the game board or use the D-pad |
+| Steer on touch | Swipe on the board or use the D-pad |
+| Divide snake | `Q` or the **Split** button (levels 9–20, 20+ points, 4+ segments) |
 | Pause / resume | `Space`, `P`, `Esc`, or the HUD pause button |
-| Start / replay | `Enter` or the main action button |
-| Mute / unmute | `M` or the speaker button |
-| Restart current run | HUD restart button or the pause/results menu |
+| Restart level (−1 life) | HUD restart button or Pause overlay |
+| Quit level (−1 life) | Pause overlay |
+| Start / begin / next / retry | `Enter` or the focused button |
+| Mute / unmute sound & music | `M` or the speaker button |
 
-The direction buttons are queued so quick two-step turns (for example, Up then
-Left) are handled correctly without accidentally reversing into the snake.
+The game auto-pauses when the tab is hidden.
 
-## How scoring works
+## Interface
 
-```text
-Normal fruit: 10 points × combo multiplier × frenzy multiplier
-Golden fruit: 50 points × combo multiplier × frenzy multiplier
-Power-up:    25 points (does not change the combo)
-```
-
-- The combo window is 4.2 seconds between fruit.
-- A new combo starts at ×1, and the multiplier caps at ×9.
-- Fruit speed increases continuously as you eat; the level label advances every
-  five fruit.
-- Power-ups begin appearing after the third fruit, then roughly every four
-  fruit. They stay on the board for 10 seconds and blink when they are about to
-  disappear.
-- Golden fruit expires after 7 seconds and becomes an ordinary fruit.
+- **Campaign map (pixel home overlay):** 20 RGB realm-coloured level tiles (cleared/locked/special badges), daily lives banner with lock countdown, selected level preview and pixel sidebar panels.
+- **HUD:** signed score / target, level `xx/20`, regular clock or special hunter timer (`NEXT` / `HUNT`), lives pips, Split button when available, pause and restart.
+- **Status bar:** orb counter (`ORBS n/10`, highlighted at 10), active effect chips (frozen countdown, pace multiplier, white hunter state) and level type.
+- **Canvas:** living Grassland / Lotus Pond / Underground Soil / Desert / Treasure Vault backdrop, coloured numeric orbs, bombs with fuses and danger rings, frosted ice crystals, numbered portal pairs, grey corner hunter hole, main/split/white snakes, particles and floating score text.
+- **Sidebar:** selected level brief + feature tags + campaign progress, orb value legend, and lives panel.
+- **Pixel overlays:** campaign map, pre-level brief, pause, level failed and level cleared / campaign complete all use pixel cards with RGB accents and black/white outlines while keeping keyboard focus handling and reduced-motion support.
 
 ## Project structure
 
 ```text
-snakegame/
-├── index.html    Page structure, HUD, overlays, mode picker and sidebar
-├── styles.css    Design system, responsive layout, animations and full-screen menus
-├── game.js       Game loop, collision logic, modes, power-ups, audio and canvas art
-├── favicon.svg   Inline-friendly neon snake icon
+snakegamewebapp/
+├── index.html    HUD, canvas, overlays, level map/brief and sidebar
+├── styles.css    Basilisk Realm design system, campaign UI, responsive/mobile menus
+├── game.js       Levels, rules, lives, loop, collisions, rendering, SFX and soundtrack
+├── favicon.svg   Basilisk snake icon
 └── README.md
 ```
 
-The game logic is organised into clearly commented sections:
+`game.js` is organised top-to-bottom into:
 
-1. **Constants and rules** — board size, mode settings, power-up durations.
-2. **Game state** — snake positions, fruit, score, timers and screen status.
-3. **Game flow** — start, pause, resume, game over, records and menus.
-4. **Input** — keyboard, swipe and D-pad direction queue.
-5. **Game tick** — move, wrap or collide, eat, grow, collect, score.
-6. **Rendering** — draws the arena, fruit, power-ups, snake, particles and text.
-7. **Main loop** — uses `requestAnimationFrame` and an accumulator so movement
-   stays consistent at different monitor refresh rates.
+1. Constants, levels and rules
+2. Browser references
+3. Saved data, lives and procedural sound
+4. Game state
+5. Small helpers (grid maths, formatting, pips, BFS pathfinding)
+6. Level layouts and campaign UI
+7. Screens and game flow
+8. Input
+9. Game tick — orbs, hazards, white snake, division and collisions
+10. Canvas drawing
+11. HUD, animation loop and startup
 
-## Customising the game
+## Debug hook
 
-Most of the game can be tuned from the constants near the top of `game.js`:
+Append **`?debug`** to the URL to expose `window.__BASILISK_REALM__` with the live state, level data, save data, `MUSIC_TRACKS`, `Music` and functions such as `startLevelAttempt`, `requestBrief`, `stepGame`, `attemptSplit`, `updateTimers`, `spawnBall`, `spawnWhiteSnake`, `syncLives` and `spendLife`. Normal play is unaffected.
 
-- `COLS` / `ROWS` — board size. If you change these, also update the
-  `aspect-ratio` on `.canvas-wrap` in `styles.css` and the canvas fallback
-  dimensions in `index.html`.
-- `MODES` — starting pace, minimum step time, wall behaviour and mode copy.
-- `POWER_UPS` — names, colours, durations and descriptions.
-- `COMBO_WINDOW_MS`, `COMBO_MAX` and `GOLDEN_FRUIT_LIFETIME_MS` — scoring rules.
-- `GOLDEN_FRUIT_EVERY` — how often golden fruit appears.
-- Colours live in the `:root` block of `styles.css` and in the canvas palette
-  functions in `game.js`.
+## Customising
 
-For debugging, append **`?debug`** to the URL. This exposes
-`window.__NEON_SERPENT__` with the live state and game functions; normal play is
-unaffected.
+Most rules live near the top of `game.js`:
+
+- `BALL_TYPES` — orb values, names and colours.
+- `THEMES`, `THEME_ORDER` — realm labels, accents and the cycle assigning Grassland, Lotus Pond, Underground Soil, Desert and Treasure Vault to levels.
+- `MUSIC_TRACKS`, `MUSIC_MASTER_VOLUME` — the homepage tune and five realm tunes (BPM, swing, chords, melodies, bass, instrument voices, echo and mix levels).
+- `LEVEL_BLUEPRINTS` — level names, targets, base pace, bombs/ice/portals, division, hunter settings and corner hole.
+- `MAX_ORBS`, `BALL_SPAWN_MS`, `BALL_LIFETIME_MS` — orb board cap and timing.
+- `FREEZE_MS`, `WHITE_CYCLE_MS`, `WHITE_CHASE_MS` — frozen and white hunter timings.
+- `SPLIT_MIN_SCORE`, `SPLIT_MIN_LENGTH`, `SEGMENT_PENALTY` — division requirements and cut penalty.
+- `MAX_LIVES`, `HOUR_MS`, `LIFE_LOCK_MS` — daily lives and 5-hour lockout.
+- `NEGATIVE_FLOOR`, `NORMAL_LEVEL_MS` — score floor and regular level clock.
 
 ## Browser support
 
-A modern browser with Canvas 2D, CSS custom properties, `ResizeObserver` and
-Web Audio is recommended (current Firefox, Chrome, Edge or Safari). Audio
-requires a user interaction before it can start, which is why the first sound
-plays when you press or tap **Start run**.
-
-Have fun, and stay glowing.
+A modern browser with Canvas 2D, CSS custom properties, `ResizeObserver`, `localStorage` and Web Audio is recommended (current Firefox, Chrome, Edge or Safari). Audio requires a user interaction before it can start, which happens when you press a button such as **Start level**.
