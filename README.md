@@ -7,11 +7,13 @@ A playful snake campaign built with vanilla HTML, CSS and JavaScript — no fram
 You can open `index.html` directly, but a local web server is recommended so browser storage and audio behave consistently:
 
 ```bash
-cd snakegamewebapp
-python3 -m http.server 8000
+cd snakegame
+python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-Then visit **http://localhost:8000**.
+Then visit **http://localhost:8765**.
+
+> If port `8765` is busy, choose any free port, e.g. `python3 -m http.server 8790 --bind 127.0.0.1`, and open that matching address. Keep the terminal/server running while playing.
 
 ## Campaign at a glance
 
