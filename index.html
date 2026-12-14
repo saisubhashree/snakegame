@@ -17,6 +17,9 @@
   <div class="ambient ambient--mint" aria-hidden="true"></div>
   <div class="ambient ambient--pink" aria-hidden="true"></div>
 
+  <!-- Full-page living pixel garden backdrop (behind all homepage and level UI). -->
+  <canvas id="gardenBackdropCanvas" class="garden-backdrop" aria-hidden="true"></canvas>
+
   <div class="app">
     <header class="topbar">
       <a class="brand" href="./" aria-label="Basilisk Realm home">
@@ -262,7 +265,7 @@
                 <button class="btn btn--primary" id="beginLevelButton" type="button">Begin level <kbd>Enter</kbd></button>
                 <button class="btn btn--ghost" id="briefBackButton" type="button">Campaign map</button>
               </div>
-              <p class="brief-footnote">Failure, restart and quit each cost 1 life. Clearing a level costs none.</p>
+              <p class="brief-footnote" id="briefFootnote">Failure, restart and quit each cost 1 life. Clearing a level costs none.</p>
             </div>
           </div>
 
@@ -360,15 +363,6 @@
 
       <!-- Sidebar: level guide, orb values and lives. It moves below the game on smaller screens. -->
       <aside class="sidebar" aria-label="Game guide">
-        <section class="panel panel--garden" aria-label="Living pixel garden">
-          <div class="panel__top">
-            <span class="panel__label">LIVING GARDEN</span>
-            <span class="panel__badge">LIVE</span>
-          </div>
-          <canvas id="homeGardenCanvas" class="garden-canvas" width="160" height="72" aria-hidden="true"></canvas>
-          <p class="panel__note garden-note">A tiny pixel basilisk roams the swaying flowers, slips through its burrows, takes a pond dip and wanders the grass again. Purely decorative.</p>
-        </section>
-
         <section class="panel panel--brief">
           <div class="panel__top">
             <span class="panel__label">LEVEL BRIEF</span>

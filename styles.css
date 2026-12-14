@@ -5794,37 +5794,90 @@ body.is-home .icon-btn.needs-unlock {
 }
 
 /* --------------------------------------------------------------------------
-   12. Living pixel garden panel (homepage + sidebar)
+   12. Full-page living pixel garden backdrop (homepage + level pages)
    -------------------------------------------------------------------------- */
 
-body.is-home .panel--garden {
-  background:
-    linear-gradient(180deg, rgba(143, 211, 236, 0.35), rgba(255, 253, 244, 0) 44%),
-    var(--px-white);
-}
-
-.garden-canvas {
+.garden-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
   display: block;
   width: 100%;
-  aspect-ratio: 160 / 72;
-  height: auto;
+  height: 100%;
+  pointer-events: none;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   background: var(--px-sky);
-  border: 3px solid var(--px-black);
-  border-radius: 0;
-  box-shadow: 3px 3px 0 var(--px-black);
 }
 
-.garden-note {
-  margin-top: 9px;
-  padding-top: 0;
-  border-top: 0;
+body.is-home {
+  background: var(--px-sky);
 }
 
-@media (max-width: 390px) {
-  .garden-canvas {
-    border-width: 2px;
-    box-shadow: 2px 2px 0 var(--px-black);
+body.is-home .game-card {
+  background: transparent;
+}
+
+body.is-home .canvas-wrap {
+  background: transparent;
+}
+
+body.is-home #startOverlay {
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.08) 50%, transparent 50%) 0 0 / 24px 24px,
+    linear-gradient(rgba(255, 255, 255, 0.05) 50%, transparent 50%) 0 0 / 24px 24px,
+    rgba(143, 211, 236, 0.24);
+}
+
+body.is-home .overlay__card--map {
+  background: rgba(255, 248, 231, 0.95);
+}
+
+body.is-home .sidebar .panel {
+  background: var(--px-paper);
+}
+
+body.is-home .sidebar .panel--brief {
+  background: var(--px-white);
+}
+
+
+
+/* Slightly firmer paper on the map card so the garden glows behind it
+   without reducing readability. */
+body.is-home .overlay__card--map {
+  background: rgba(255, 248, 231, 0.97);
+}
+
+/* On phones the campaign map is a full-screen overlay: hide the page chrome
+   underneath so only the living garden backdrop shows through around it. */
+@media (max-width: 620px) {
+  body.is-home.is-home-screen .topbar,
+  body.is-home.is-home-screen .hud,
+  body.is-home.is-home-screen .statusbar,
+  body.is-home.is-home-screen .under-stage,
+  body.is-home.is-home-screen .sidebar,
+  body.is-home.is-home-screen .footer,
+  body.is-home.is-home-screen #gameCanvas,
+  body.is-home.is-home-screen .scanlines,
+  body.is-home.is-home-screen .toast {
+    visibility: hidden;
+  }
+
+  body.is-home.is-home-screen .game-card {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  body.is-home.is-home-screen .canvas-wrap::after {
+    display: none;
+  }
+
+  body.is-home.is-home-screen #startOverlay {
+    background:
+      linear-gradient(90deg, rgba(255, 255, 255, 0.08) 50%, transparent 50%) 0 0 / 24px 24px,
+      linear-gradient(rgba(255, 255, 255, 0.05) 50%, transparent 50%) 0 0 / 24px 24px,
+      rgba(143, 211, 236, 0.16);
   }
 }

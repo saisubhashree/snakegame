@@ -531,7 +531,7 @@
   const dom = {
     canvas: byId("gameCanvas"),
     canvasWrap: byId("canvasWrap"),
-    homeGardenCanvas: byId("homeGardenCanvas"),
+    gardenBackdropCanvas: byId("gardenBackdropCanvas"),
     scoreValue: byId("scoreValue"),
     targetValue: byId("targetValue"),
     levelValue: byId("levelValue"),
@@ -596,6 +596,7 @@
     briefStats: byId("briefStats"),
     briefFeatures: byId("briefFeatures"),
     briefRules: byId("briefRules"),
+    briefFootnote: byId("briefFootnote"),
     beginLevelButton: byId("beginLevelButton"),
     briefBackButton: byId("briefBackButton"),
 
@@ -646,8 +647,8 @@
   };
 
   const ctx = dom.canvas.getContext("2d");
-  const gardenCtx = dom.homeGardenCanvas
-    ? dom.homeGardenCanvas.getContext("2d")
+  const gardenCtx = dom.gardenBackdropCanvas
+    ? dom.gardenBackdropCanvas.getContext("2d")
     : null;
 
   const board = {
@@ -1938,6 +1939,10 @@
     return Math.max(0, Number(save.bestScores[levelId]) || 0);
   }
 
+  function isClearedLevel(levelId) {
+    return save.cleared.includes(Number(levelId));
+  }
+
   function getDisplayLevel() {
     if (state.status === "menu") {
       const id = clamp(Math.floor(save.selectedLevel || 1), 1, 20);
@@ -2751,7 +2756,7 @@
     if (empty) {
       dom.sideLivesText.textContent = "No lives left";
       dom.sideLivesNote.innerHTML =
-        `No lives left. Next life returns in <strong>${formatLongCountdown(nextLifeMs)}</strong> (1 life per hour). You can play again as soon as it arrives.`;
+        `No lives left for new levels. Next life returns in <strong>${formatLongCountdown(nextLifeMs)}</strong> (1 life per hour). Cleared levels are free to replay.`;
     } else {
       dom.sideLivesText.textContent = `${lives} of ${MAX_LIVES} lives left`;
       const nextText =
@@ -2759,7 +2764,7 @@
           ? ` Next life in ${formatLongCountdown(nextLifeMs)}.`
           : "";
       dom.sideLivesNote.textContent =
-        `Fail, restart or quit costs 1 life. Lost lives return one per hour, up to ${MAX_LIVES}.${nextText}`;
+        `Fail, restart or quit costs 1 life on uncleared levels. Cleared levels are free to replay. Lost lives return one per hour, up to ${MAX_LIVES}.${nextText}`;
     }
   }
 
@@ -2788,12 +2793,14 @@
     if (state.status === "menu" || state.status === "brief") {
       const level = LEVELS[clamp(save.selectedLevel, 1, 20) - 1];
       const unlocked = level.id <= save.unlocked;
-      dom.startButton.disabled = empty || !unlocked;
-      if (empty) {
+      const cleared = save.cleared.includes(level.id);
+      dom.startButton.disabled = (empty && !cleared) || !unlocked;
+      if (empty && !cleared) {
         dom.startButton.textContent = "Out of lives";
       } else {
-        const verb = save.cleared.includes(level.id) ? "Replay" : "Start";
-        dom.startButton.innerHTML = `${verb} level ${pad2(level.id)} <kbd>Enter</kbd>`;
+        const verb = cleared ? "Replay" : "Start";
+        const freeTag = cleared ? " · free" : "";
+        dom.startButton.innerHTML = `${verb} level ${pad2(level.id)}${freeTag} <kbd>Enter</kbd>`;
       }
     }
   }
@@ -2803,6 +2810,9 @@
     dom.briefEyebrow.textContent = `LEVEL ${pad2(level.id)} OF 20 · ${level.special ? "SPECIAL" : "NORMAL"}`;
     dom.briefTitle.innerHTML = titleWithLastWord(level.name);
     dom.briefSummary.textContent = level.description;
+    dom.briefFootnote.textContent = save.cleared.includes(level.id)
+      ? "Cleared level practice: failing, restarting or quitting costs no life."
+      : "Failure, restart and quit each cost 1 life. Clearing a level costs none.";
 
     dom.briefStats.replaceChildren();
     [
@@ -2911,6 +2921,7 @@
     });
 
     document.body.classList.toggle("has-overlay", Boolean(name));
+    document.body.classList.toggle("is-home-screen", name === "start");
     // The whole interface (home, HUD, sidebar, menus and overlays) uses the
     // playful pixel-art treatment. Only the canvas playfield stays smooth.
     document.body.classList.add("is-home");
@@ -3280,7 +3291,7 @@
     syncLives();
     const id = clamp(Math.floor(Number(levelId) || 1), 1, 20);
     if (id > save.unlocked) return;
-    if (save.lives <= 0) {
+    if (save.lives <= 0 && !isClearedLevel(id)) {
       openCampaignMap({ selected: Math.min(id, save.unlocked), silent: true });
       return;
     }
@@ -3315,7 +3326,7 @@
   function beginBriefLevel() {
     if (state.status !== "brief") return;
     syncLives();
-    if (save.lives <= 0) {
+    if (save.lives <= 0 && !isClearedLevel(state.briefLevelId)) {
       openCampaignMap({ selected: state.briefLevelId, silent: true });
       return;
     }
@@ -3347,7 +3358,7 @@
   function startLevelAttempt(levelId) {
     const level = LEVELS[clamp(Math.floor(Number(levelId) || 1), 1, 20) - 1];
     syncLives();
-    if (save.lives <= 0) {
+    if (save.lives <= 0 && !isClearedLevel(level.id)) {
       openCampaignMap({ selected: level.id, silent: true });
       return;
     }
@@ -3404,6 +3415,18 @@
     syncLives(now);
     const lives = save.lives;
     const nextLifeMs = getNextLifeRemainingMs(now);
+    const clearedPractice = isClearedLevel(state.levelId);
+
+    if (clearedPractice) {
+      dom.pauseLivesNote.textContent =
+        "Cleared level practice: restarting or quitting costs no life.";
+      dom.pauseLivesNote.classList.remove("is-danger");
+      dom.pauseRestartButton.disabled = false;
+      dom.quitButton.disabled = false;
+      refreshSidebarLivesUI(now);
+      return;
+    }
+
     if (lives <= 1) {
       dom.pauseLivesNote.textContent =
         "This is your last life. Restarting or quitting spends it; a new life returns 1 hour later.";
@@ -3443,41 +3466,52 @@
     if (state.status !== "playing" && state.status !== "paused") return;
 
     const levelId = state.levelId;
+    const clearedPractice = isClearedLevel(levelId);
     syncLives();
     Sound.play("click");
 
-    if (!spendLife()) {
-      openCampaignMap({ selected: levelId, silent: true });
-      return;
-    }
-
-    if (save.lives <= 0) {
-      openCampaignMap({ selected: levelId, silent: true });
-      announce("Restart used your last life. One new life returns in 1 hour.");
-      return;
+    if (!clearedPractice) {
+      if (!spendLife()) {
+        openCampaignMap({ selected: levelId, silent: true });
+        return;
+      }
+      if (save.lives <= 0) {
+        openCampaignMap({ selected: levelId, silent: true });
+        announce("Restart used your last life. One new life returns in 1 hour.");
+        return;
+      }
     }
 
     requestBrief(levelId, { silent: true });
-    announce(`Restarting level ${levelId}. 1 life lost. ${save.lives} lives left.`);
+    announce(
+      clearedPractice
+        ? `Restarting cleared level ${levelId}. Free practice — no life lost.`
+        : `Restarting level ${levelId}. 1 life lost. ${save.lives} lives left.`,
+    );
   }
 
   function quitCurrentLevel() {
     if (state.status !== "playing" && state.status !== "paused") return;
 
     const levelId = state.levelId;
+    const clearedPractice = isClearedLevel(levelId);
     syncLives();
     Sound.play("click");
 
-    if (!spendLife()) {
-      openCampaignMap({ selected: levelId, silent: true });
-      return;
+    if (!clearedPractice) {
+      if (!spendLife()) {
+        openCampaignMap({ selected: levelId, silent: true });
+        return;
+      }
     }
 
     openCampaignMap({ selected: levelId, silent: true });
     announce(
-      save.lives <= 0
-        ? "Quit level. That was your last life; one new life returns in 1 hour."
-        : `Quit level. 1 life lost. ${save.lives} lives left.`,
+      clearedPractice
+        ? "Quit cleared level. Free practice — no life lost."
+        : save.lives <= 0
+          ? "Quit level. That was your last life; one new life returns in 1 hour."
+          : `Quit level. 1 life lost. ${save.lives} lives left.`,
     );
   }
 
@@ -3500,8 +3534,18 @@
     syncLives(now);
     const lives = save.lives;
     const nextLifeMs = getNextLifeRemainingMs(now);
+    const clearedPractice = isClearedLevel(state.levelData?.id);
 
-    if (lives > 0) {
+    if (clearedPractice) {
+      dom.retryButton.disabled = false;
+      dom.retryButton.innerHTML = 'Try again <kbd>Enter</kbd>';
+      dom.gameOverLockNote.classList.remove("is-locked");
+      const nextText =
+        lives < MAX_LIVES
+          ? ` Next life in ${formatLongCountdown(nextLifeMs)}.`
+          : "";
+      dom.gameOverLockNote.textContent = `Cleared level practice — no life lost. ${lives} of ${MAX_LIVES} lives remaining.${nextText}`;
+    } else if (lives > 0) {
       dom.retryButton.disabled = false;
       dom.retryButton.innerHTML = 'Try again <kbd>Enter</kbd>';
       dom.gameOverLockNote.classList.remove("is-locked");
@@ -3527,9 +3571,13 @@
     state.status = "gameover";
     state.directionQueue = [];
     syncLives();
-    spendLife();
-
     const level = state.levelData;
+    // Replaying a level that is already cleared is free practice: failing,
+    // restarting or quitting it never spends a life.
+    const clearedPractice = isClearedLevel(level.id);
+    if (!clearedPractice) {
+      spendLife();
+    }
     const previousBest = getBestForLevel(level.id);
     const isNewRecord = state.score > previousBest && state.score > 0;
     if (state.score > previousBest) {
@@ -3586,9 +3634,11 @@
     setControlState();
     setVisibleOverlay("gameover", { focus: true });
 
-    const resultMessage = isNewRecord
-      ? `Level failed, but ${state.score} is a new best for level ${level.id}. ${save.lives} lives left.`
-      : `Level failed. ${state.score} of ${state.target} points. ${save.lives} lives left.`;
+    const resultMessage = clearedPractice
+      ? `Cleared level practice failed — no life lost. ${save.lives} lives left.`
+      : isNewRecord
+        ? `Level failed, but ${state.score} is a new best for level ${level.id}. ${save.lives} lives left.`
+        : `Level failed. ${state.score} of ${state.target} points. ${save.lives} lives left.`;
     announce(resultMessage);
 
     window.clearTimeout(recordSoundTimer);
@@ -3674,7 +3724,7 @@
   function retryFromGameOver() {
     if (state.status !== "gameover") return;
     syncLives();
-    if (save.lives <= 0) {
+    if (save.lives <= 0 && !isClearedLevel(state.levelId)) {
       refreshGameOverLivesUI();
       return;
     }
@@ -4055,7 +4105,7 @@
   function handleStartButton() {
     if (state.status !== "menu") return;
     syncLives();
-    if (save.lives <= 0) {
+    if (save.lives <= 0 && !isClearedLevel(save.selectedLevel)) {
       refreshMenuLivesUI();
       return;
     }
@@ -8503,8 +8553,11 @@
       state.bombs.length > 0 ||
       state.iceCells.length > 0 ||
       state.portals.length > 0;
-    const activeTheme = hasBoardContent ? getActiveThemeId() : null;
+    // On the menu / pre-level brief the playfield canvas stays transparent so
+    // the full-page living pixel garden behind the UI remains visible.
+    if (!hasBoardContent) return;
 
+    const activeTheme = getActiveThemeId();
     if (!activeTheme) {
       drawBackground();
     }
@@ -8526,17 +8579,15 @@
     }
     drawArenaBorder(now);
 
-    if (hasBoardContent) {
-      drawIceCells(now);
-      drawHoles(now);
-      drawGreyHole(now);
-      drawParticles();
-      drawBombs(now);
-      drawBalls(now);
-      drawPlayerSnakes(now);
-      drawWhiteSnake(now);
-      drawFloaters();
-    }
+    drawIceCells(now);
+    drawHoles(now);
+    drawGreyHole(now);
+    drawParticles();
+    drawBombs(now);
+    drawBalls(now);
+    drawPlayerSnakes(now);
+    drawWhiteSnake(now);
+    drawFloaters();
 
     ctx.restore();
   }
@@ -8870,64 +8921,83 @@
     }
   }
 
-  /* --- Living pixel garden (homepage sidebar) --------------------------- */
+  /* --- Full-page living pixel garden backdrop --------------------------- */
 
-  const HOME_GARDEN_POND = { x: 121, y: 57, rx: 21, ry: 9, entryAngle: -2.25 };
+  const HOME_GARDEN_POND = {
+    x: 0.78,
+    y: 0.8,
+    rx: 0.09,
+    ry: 0.105,
+    entryAngle: -2.2,
+  };
   const HOME_GARDEN_ENTRY = {
     x: HOME_GARDEN_POND.x + Math.cos(HOME_GARDEN_POND.entryAngle) * HOME_GARDEN_POND.rx,
     y: HOME_GARDEN_POND.y + Math.sin(HOME_GARDEN_POND.entryAngle) * HOME_GARDEN_POND.ry,
   };
   const HOME_GARDEN = {
-    width: 160,
-    height: 72,
-    bodyLength: 10,
-    bodySpacing: 2.65,
-    speed: 17,
-    holeA: { x: 20, y: 49 },
-    holeB: { x: 92, y: 42 },
+    bodyLength: 11,
+    holeA: { x: 0.14, y: 0.68 },
+    holeB: { x: 0.58, y: 0.64 },
     pond: HOME_GARDEN_POND,
     grassPath: [
-      { x: 30, y: 51 },
-      { x: 46, y: 43 },
-      { x: 62, y: 44 },
-      { x: 74, y: 49 },
-      { x: 70, y: 58 },
-      { x: 52, y: 60 },
-      { x: 36, y: 58 },
-      { x: 25, y: 54 },
-      { x: 20, y: 49 },
+      { x: 0.2, y: 0.74 },
+      { x: 0.3, y: 0.6 },
+      { x: 0.44, y: 0.58 },
+      { x: 0.52, y: 0.66 },
+      { x: 0.56, y: 0.78 },
+      { x: 0.44, y: 0.87 },
+      { x: 0.28, y: 0.86 },
+      { x: 0.16, y: 0.78 },
+      { x: 0.14, y: 0.68 },
     ],
-    toPondPath: [{ x: 92, y: 42 }, { x: 96, y: 45 }, { ...HOME_GARDEN_ENTRY }],
+    toPondPath: [
+      { x: 0.58, y: 0.64 },
+      { x: 0.65, y: 0.655 },
+      { x: 0.7, y: 0.68 },
+      { ...HOME_GARDEN_ENTRY },
+    ],
     exitPondPath: [
-      { x: 100, y: 48 },
-      { x: 88, y: 49 },
-      { x: 74, y: 55 },
-      { x: 58, y: 56 },
-      { x: 42, y: 52 },
-      { x: 30, y: 51 },
-    ],
-    flowers: [
-      { x: 10, y: 35, color: "#ef5a5a" },
-      { x: 26, y: 33, color: "#f4c84a" },
-      { x: 42, y: 35, color: "#4a93e6" },
-      { x: 58, y: 32, color: "#ff9bd9" },
-      { x: 76, y: 34, color: "#fffdf4" },
-      { x: 88, y: 31, color: "#ef5a5a" },
-      { x: 108, y: 33, color: "#f4c84a" },
-      { x: 126, y: 34, color: "#ff9bd9" },
-      { x: 144, y: 37, color: "#4a93e6" },
-      { x: 14, y: 60, color: "#f4c84a" },
-      { x: 62, y: 65, color: "#ff9bd9" },
-      { x: 82, y: 61, color: "#fffdf4" },
-      { x: 150, y: 62, color: "#ef5a5a" },
-      { x: 36, y: 67, color: "#ef5a5a" },
+      { x: 0.69, y: 0.82 },
+      { x: 0.61, y: 0.75 },
+      { x: 0.5, y: 0.72 },
+      { x: 0.36, y: 0.78 },
+      { x: 0.2, y: 0.74 },
     ],
     clouds: [
-      { x: 8, y: 4, speed: 2.2, scale: 1 },
-      { x: 62, y: 8, speed: 1.5, scale: 1 },
-      { x: 118, y: 3, speed: 1.8, scale: 1 },
+      { x: 0.05, y: 0.07, speed: 0.012, scale: 1 },
+      { x: 0.3, y: 0.14, speed: 0.009, scale: 1 },
+      { x: 0.58, y: 0.06, speed: 0.011, scale: 1 },
+      { x: 0.82, y: 0.16, speed: 0.008, scale: 1 },
     ],
   };
+
+  const HOME_GARDEN_FLOWER_COLORS = ["#ef5a5a", "#f4c84a", "#4a93e6", "#ff9bd9", "#fffdf4"];
+  const homeGardenFlowers = (() => {
+    const rng = createSeededRng(0xba51115c);
+    const flowers = [];
+    let guard = 0;
+    while (flowers.length < 58 && guard < 1200) {
+      guard += 1;
+      const x = 0.025 + rng() * 0.95;
+      const y = 0.46 + rng() * 0.47;
+      const pdx = (x - HOME_GARDEN_POND.x) / 0.125;
+      const pdy = (y - HOME_GARDEN_POND.y) / 0.15;
+      if (pdx * pdx + pdy * pdy < 1.15) continue;
+      if (
+        Math.hypot((x - HOME_GARDEN.holeA.x) * 1.2, y - HOME_GARDEN.holeA.y) < 0.065 ||
+        Math.hypot((x - HOME_GARDEN.holeB.x) * 1.2, y - HOME_GARDEN.holeB.y) < 0.06
+      ) {
+        continue;
+      }
+      flowers.push({
+        x,
+        y,
+        color: HOME_GARDEN_FLOWER_COLORS[Math.floor(rng() * HOME_GARDEN_FLOWER_COLORS.length)],
+        big: rng() < 0.22,
+      });
+    }
+    return flowers;
+  })();
 
   const homeGardenState = {
     initialized: false,
@@ -8936,30 +9006,63 @@
     phaseTime: 0,
     path: [],
     pointIndex: 1,
-    head: { x: 30, y: 51 },
+    head: { x: 0, y: 0 },
     dir: { x: 1, y: 0 },
     body: [],
     activeCount: HOME_GARDEN.bodyLength,
     grow: 1,
     swimAngle: HOME_GARDEN_POND.entryAngle,
+    spacing: 5,
   };
+
+  function homeGardenWidth() {
+    return dom.gardenBackdropCanvas
+      ? dom.gardenBackdropCanvas.width
+      : window.innerWidth;
+  }
+
+  function homeGardenHeight() {
+    return dom.gardenBackdropCanvas
+      ? dom.gardenBackdropCanvas.height
+      : window.innerHeight;
+  }
+
+  function homeGardenPoint(norm) {
+    return { x: norm.x * homeGardenWidth(), y: norm.y * homeGardenHeight() };
+  }
 
   function resetHomeGardenState() {
     const st = homeGardenState;
-    const start = HOME_GARDEN.grassPath[0];
+    const W = homeGardenWidth();
+    const spacing = Math.max(4.5, W / 85);
+    const start = homeGardenPoint(HOME_GARDEN.grassPath[0]);
+    st.spacing = spacing;
     st.phase = "grass";
     st.phaseTime = 0;
-    st.path = HOME_GARDEN.grassPath;
+    st.path = HOME_GARDEN.grassPath.map(homeGardenPoint);
     st.pointIndex = 1;
-    st.head = { x: start.x, y: start.y };
+    st.head = { ...start };
     st.dir = { x: 1, y: 0 };
     st.body = Array.from({ length: HOME_GARDEN.bodyLength }, (_, index) => ({
-      x: start.x - index * HOME_GARDEN.bodySpacing,
+      x: start.x - index * spacing,
       y: start.y,
     }));
     st.activeCount = HOME_GARDEN.bodyLength;
     st.grow = 1;
-    st.swimAngle = HOME_GARDEN.pond.entryAngle;
+    st.swimAngle = HOME_GARDEN_POND.entryAngle;
+  }
+
+  function resizeGardenBackdrop() {
+    if (!dom.gardenBackdropCanvas || !gardenCtx) return;
+    const canvas = dom.gardenBackdropCanvas;
+    const scale = 3;
+    const width = Math.max(140, Math.round(window.innerWidth / scale));
+    const height = Math.max(100, Math.round(window.innerHeight / scale));
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+      resetHomeGardenState();
+    }
   }
 
   function moveHomeGardenAlongPath(dt, speed) {
@@ -8984,7 +9087,7 @@
 
   function followHomeGardenBody() {
     const st = homeGardenState;
-    const spacing = HOME_GARDEN.bodySpacing;
+    const spacing = st.spacing;
     for (let i = 1; i < st.body.length; i += 1) {
       const prev = st.body[i - 1];
       const cur = st.body[i];
@@ -9001,16 +9104,16 @@
   function drawPixelCloud(c, x, y, scale) {
     const s = scale;
     c.fillStyle = "#fffdf4";
-    c.fillRect(Math.round(x + 3 * s), Math.round(y), 8 * s, 2 * s);
-    c.fillRect(Math.round(x), Math.round(y + 2 * s), 15 * s, 2 * s);
-    c.fillRect(Math.round(x + 4 * s), Math.round(y + 4 * s), 9 * s, 2 * s);
+    c.fillRect(Math.round(x + 3 * s), Math.round(y), 9 * s, 2 * s);
+    c.fillRect(Math.round(x), Math.round(y + 2 * s), 17 * s, 3 * s);
+    c.fillRect(Math.round(x + 4 * s), Math.round(y + 5 * s), 10 * s, 2 * s);
     c.fillStyle = "#d5ecf6";
-    c.fillRect(Math.round(x + 2 * s), Math.round(y + 5 * s), 11 * s, s);
+    c.fillRect(Math.round(x + 2 * s), Math.round(y + 6 * s), 13 * s, s);
   }
 
-  function drawPixelFlower(c, x, y, color, sway) {
+  function drawPixelBackdropFlower(c, x, y, color, sway, big) {
     const baseX = Math.round(x);
-    const baseY = Math.round(y + 7);
+    const baseY = Math.round(y + (big ? 9 : 7));
     const fx = Math.round(x + sway);
     const fy = Math.round(y);
     c.fillStyle = "#2f7d3f";
@@ -9019,172 +9122,270 @@
       c.fillRect(Math.min(baseX, fx) + 1, fy + 3, 1, 1);
     }
     c.fillStyle = "#3f9e55";
-    c.fillRect(baseX + 1, fy + 5, 2, 1);
-    c.fillRect(baseX - 2, fy + 6, 2, 1);
-    c.fillStyle = "#181818";
-    c.fillRect(fx - 2, fy - 1, 5, 3);
-    c.fillRect(fx - 1, fy - 2, 3, 5);
-    c.fillStyle = color;
-    c.fillRect(fx - 1, fy - 1, 3, 3);
-    c.fillRect(fx, fy - 2, 1, 5);
-    c.fillRect(fx - 2, fy, 5, 1);
-    c.fillStyle = "#f4c84a";
-    c.fillRect(fx, fy, 1, 1);
-    c.fillStyle = "#ffe99a";
-    c.fillRect(fx, fy - 1, 1, 1);
+    c.fillRect(baseX + 1, fy + 4, 2, 1);
+    c.fillRect(baseX - 2, fy + 5, 2, 1);
+    if (big) {
+      c.fillStyle = "#181818";
+      c.fillRect(fx - 3, fy - 1, 7, 3);
+      c.fillRect(fx - 1, fy - 3, 3, 7);
+      c.fillStyle = color;
+      c.fillRect(fx - 2, fy - 1, 5, 3);
+      c.fillRect(fx - 1, fy - 2, 3, 5);
+      c.fillStyle = "#f4c84a";
+      c.fillRect(fx - 1, fy - 1, 3, 3);
+      c.fillStyle = "#fff2b0";
+      c.fillRect(fx, fy, 1, 1);
+    } else {
+      c.fillStyle = "#181818";
+      c.fillRect(fx - 2, fy - 1, 5, 3);
+      c.fillRect(fx - 1, fy - 2, 3, 5);
+      c.fillStyle = color;
+      c.fillRect(fx - 1, fy - 1, 3, 3);
+      c.fillRect(fx, fy - 2, 1, 5);
+      c.fillRect(fx - 2, fy, 5, 1);
+      c.fillStyle = "#f4c84a";
+      c.fillRect(fx, fy, 1, 1);
+    }
   }
 
   function drawHomeGarden(now) {
     if (!gardenCtx) return;
     const c = gardenCtx;
-    const W = HOME_GARDEN.width;
-    const H = HOME_GARDEN.height;
+    const W = homeGardenWidth();
+    const H = homeGardenHeight();
     const st = homeGardenState;
+    const skyY = Math.round(H * 0.42);
+    const tile = Math.max(8, Math.round(W / 42));
+    const px = Math.max(2, Math.round(W / 160));
 
     c.clearRect(0, 0, W, H);
 
-    // Sky + pixel checker.
+    // Pixel sky with a soft two-tone checker.
     c.fillStyle = "#8fd3ec";
-    c.fillRect(0, 0, W, 27);
+    c.fillRect(0, 0, W, skyY);
     c.fillStyle = "rgba(255,255,255,0.12)";
-    for (let y = 0; y < 27; y += 6) {
-      for (let x = (y / 6) % 2 === 0 ? 0 : 6; x < W; x += 12) {
-        c.fillRect(x, y, 6, 6);
+    for (let y = 0, row = 0; y < skyY; y += tile, row += 1) {
+      for (let x = row % 2 === 0 ? 0 : tile / 2; x < W; x += tile) {
+        c.fillRect(Math.round(x), y, tile / 2, tile);
       }
     }
 
-    // Sun.
+    // Pixel sun top-right.
+    const sunSize = Math.max(10, Math.round(W * 0.036));
+    const sunX = Math.round(W * 0.92);
+    const sunY = Math.round(H * 0.08);
     c.fillStyle = "#181818";
-    c.fillRect(144, 3, 11, 11);
+    c.fillRect(sunX - 1, sunY - 1, sunSize + 2, sunSize + 2);
     c.fillStyle = "#f4c84a";
-    c.fillRect(146, 5, 7, 7);
+    c.fillRect(sunX, sunY, sunSize, sunSize);
     c.fillStyle = "#ffe99a";
-    c.fillRect(147, 6, 2, 2);
-    for (const [rx, ry] of [[149, 0], [149, 15], [141, 8], [158, 8]]) {
-      c.fillStyle = "#f4c84a";
-      c.fillRect(rx, ry, 2, 2);
-    }
+    c.fillRect(sunX + px, sunY + px, px * 2, px * 2);
+    c.fillStyle = "#f4c84a";
+    c.fillRect(sunX + sunSize / 2 - 1, sunY - px * 2 - 1, 2, px * 2);
+    c.fillRect(sunX + sunSize / 2 - 1, sunY + sunSize + 1, 2, px * 2);
+    c.fillRect(sunX - px * 2 - 1, sunY + sunSize / 2 - 1, px * 2, 2);
+    c.fillRect(sunX + sunSize + 1, sunY + sunSize / 2 - 1, px * 2, 2);
 
-    // Drifting pixel clouds.
+    // Drifting pixel clouds across the whole sky.
+    const cloudScale = Math.max(1, Math.round(W / 230));
     HOME_GARDEN.clouds.forEach((cloud) => {
-      const travel = W + 30;
-      const x = (((cloud.x + (now / 1000) * cloud.speed) % travel) + travel) % travel - 15;
-      drawPixelCloud(c, x, cloud.y, cloud.scale);
+      const travel = 1.25;
+      const nx = (((cloud.x + (now / 1000) * cloud.speed) % travel) + travel) % travel - 0.12;
+      drawPixelCloud(c, nx * W, cloud.y * H, cloudScale);
     });
 
-    // Ground with pixel checker.
+    // Distant pixel hills behind the meadow.
+    for (const [hx, hy, hrx, hry, color] of [
+      [0.12, 0.44, 0.22, 0.11, "#6fc17a"],
+      [0.42, 0.43, 0.26, 0.13, "#63b56f"],
+      [0.78, 0.44, 0.3, 0.14, "#6fc17a"],
+    ]) {
+      c.fillStyle = color;
+      c.beginPath();
+      c.ellipse(hx * W, hy * H, hrx * W, hry * H, 0, Math.PI, Math.PI * 2);
+      c.fill();
+    }
+
+    // Meadow ground with checker texture.
     c.fillStyle = "#83d58b";
-    c.fillRect(0, 27, W, H - 27);
-    for (let y = 27, row = 0; y < H; y += 8, row += 1) {
-      for (let x = row % 2 === 0 ? 0 : 8; x < W; x += 16) {
-        c.fillStyle = "rgba(36, 116, 66, 0.11)";
-        c.fillRect(x, y, 8, 8);
+    c.fillRect(0, skyY, W, H - skyY);
+    const groundTile = Math.round(tile * 1.35);
+    for (let y = skyY, row = 0; y < H; y += groundTile, row += 1) {
+      for (let x = row % 2 === 0 ? 0 : groundTile / 2; x < W; x += groundTile) {
+        c.fillStyle = "rgba(36, 116, 66, 0.1)";
+        c.fillRect(Math.round(x), y, groundTile / 2, groundTile);
       }
     }
-    // Tiny static grass tufts.
+
+    // Winding meadow footpath.
+    const pathPoints = HOME_GARDEN.grassPath.slice(0, -1).map(homeGardenPoint);
+    if (pathPoints.length > 0) {
+      c.save();
+      c.globalAlpha = 0.34;
+      c.strokeStyle = "#f0e0ab";
+      c.lineWidth = Math.max(5, W * 0.018);
+      c.lineCap = "square";
+      c.lineJoin = "round";
+      c.beginPath();
+      c.moveTo(pathPoints[0].x, pathPoints[0].y);
+      for (let i = 1; i < pathPoints.length; i += 1) {
+        c.lineTo(pathPoints[i].x, pathPoints[i].y);
+      }
+      c.stroke();
+      c.restore();
+    }
+
+    // Few static grass tufts.
     c.fillStyle = "#3f9e55";
-    for (const [gx, gy] of [[8, 31], [50, 38], [84, 29], [136, 31], [6, 66], [70, 68], [154, 68], [92, 58]]) {
-      c.fillRect(gx, gy, 1, 3);
-      c.fillRect(gx - 1, gy + 1, 1, 2);
-      c.fillRect(gx + 1, gy + 1, 1, 2);
+    const tuftCount = Math.max(18, Math.round(W / 22));
+    for (let i = 0; i < tuftCount; i += 1) {
+      const gx = Math.round(((i * 0.618033) % 1) * W);
+      const gy = Math.round(skyY + 8 + ((i * 0.381966 + 0.17) % 1) * (H - skyY - 16));
+      c.fillRect(gx, gy, 2, Math.max(3, px * 2));
+      c.fillRect(gx - px, gy + px, px, Math.max(2, px * 1.5));
+      c.fillRect(gx + px + 1, gy + px, px, Math.max(2, px * 1.5));
     }
 
     // Pond.
-    const pond = HOME_GARDEN.pond;
+    const pond = HOME_GARDEN_POND;
+    const pondX = pond.x * W;
+    const pondY = pond.y * H;
+    const pondRx = pond.rx * W;
+    const pondRy = pond.ry * H;
     c.save();
     c.fillStyle = "#f0d27a";
     c.beginPath();
-    c.ellipse(pond.x, pond.y, pond.rx + 4, pond.ry + 3.5, 0, 0, Math.PI * 2);
+    c.ellipse(pondX, pondY, pondRx + px * 3, pondRy + px * 2.5, 0, 0, Math.PI * 2);
     c.fill();
     c.fillStyle = "#181818";
     c.beginPath();
-    c.ellipse(pond.x, pond.y, pond.rx + 2, pond.ry + 2, 0, 0, Math.PI * 2);
+    c.ellipse(pondX, pondY, pondRx + px * 1.6, pondRy + px * 1.4, 0, 0, Math.PI * 2);
     c.fill();
     c.fillStyle = "#3f8fd0";
     c.beginPath();
-    c.ellipse(pond.x, pond.y, pond.rx, pond.ry, 0, 0, Math.PI * 2);
+    c.ellipse(pondX, pondY, pondRx, pondRy, 0, 0, Math.PI * 2);
     c.fill();
     c.fillStyle = "#5aa8de";
     c.beginPath();
-    c.ellipse(pond.x - 2, pond.y - 1, pond.rx - 4, pond.ry - 3, 0, 0, Math.PI * 2);
+    c.ellipse(pondX - pondRx * 0.08, pondY - pondRy * 0.1, pondRx * 0.82, pondRy * 0.78, 0, 0, Math.PI * 2);
     c.fill();
-    c.strokeStyle = "rgba(225, 247, 255, 0.6)";
-    c.lineWidth = 1;
-    for (let i = 0; i < 3; i += 1) {
-      const phase = ((now / 1600) + i * 0.33) % 1;
+    c.strokeStyle = "rgba(225, 247, 255, 0.62)";
+    c.lineWidth = Math.max(1, px * 0.5);
+    for (let i = 0; i < 4; i += 1) {
+      const phase = ((now / 1900) + i * 0.27) % 1;
       c.globalAlpha = (1 - phase) * 0.6;
       c.beginPath();
-      c.ellipse(pond.x - 8 + i * 11, pond.y - 4 + (i % 2) * 6, 4 + phase * 7, 1.5 + phase * 2, 0, 0, Math.PI * 2);
+      c.ellipse(
+        pondX - pondRx * 0.45 + i * pondRx * 0.3,
+        pondY - pondRy * 0.3 + (i % 2) * pondRy * 0.42,
+        pondRx * (0.14 + phase * 0.26),
+        pondRy * (0.1 + phase * 0.18),
+        0,
+        0,
+        Math.PI * 2,
+      );
       c.stroke();
     }
     c.globalAlpha = 1;
     c.restore();
 
-    // Lily pads + lotus.
-    for (const [lx, ly, lw] of [[108, 57, 7], [133, 52, 6], [126, 63, 5]]) {
+    // Lily pads and lotus blossoms.
+    for (const [fx, fy, fr, flower] of [
+      [-0.42, -0.26, 0.28, true],
+      [0.28, 0.08, 0.24, true],
+      [-0.04, 0.38, 0.2, false],
+      [0.48, -0.32, 0.16, false],
+    ]) {
+      const lx = pondX + pondRx * fx;
+      const ly = pondY + pondRy * fy;
+      const lw = Math.max(5, pondRx * fr);
       c.fillStyle = "#181818";
-      c.fillRect(lx - 1, ly - 1, lw + 2, 5);
+      c.beginPath();
+      c.ellipse(lx, ly, lw + 1.5, lw * 0.62 + 1.5, 0, 0, Math.PI * 2);
+      c.fill();
       c.fillStyle = "#58c472";
-      c.fillRect(lx, ly, lw, 3);
+      c.beginPath();
+      c.ellipse(lx, ly, lw, lw * 0.62, 0, 0, Math.PI * 2);
+      c.fill();
       c.fillStyle = "#3f9e55";
-      c.fillRect(lx + 1, ly + 1, Math.max(1, lw - 3), 1);
-    }
-    // Lotus flower pixels.
-    for (const [fx, fy] of [[110, 54], [134, 49]]) {
-      c.fillStyle = "#181818";
-      c.fillRect(fx - 2, fy - 1, 5, 4);
-      c.fillStyle = "#ff9bd9";
-      c.fillRect(fx - 1, fy, 3, 2);
-      c.fillStyle = "#fffdf4";
-      c.fillRect(fx, fy, 1, 1);
-    }
-    // Reeds on the left pond bank.
-    for (const [rx, rh, tip] of [[97, 11, 4], [100, 8, 0], [144, 10, 3]]) {
-      c.fillStyle = "#1f5a37";
-      c.fillRect(rx, 61 - rh, 1, rh);
-      if (tip > 0) {
-        c.fillStyle = "#7a4a2a";
-        c.fillRect(rx, 61 - rh, 2, tip);
+      c.beginPath();
+      c.ellipse(lx - lw * 0.2, ly - lw * 0.16, lw * 0.42, lw * 0.2, 0, 0, Math.PI * 2);
+      c.fill();
+      if (flower) {
+        c.fillStyle = "#181818";
+        c.fillRect(lx - px * 2.4 - 1, ly - lw * 0.55 - 1, px * 4.8 + 2, px * 3.8 + 2);
+        c.fillStyle = "#ff9bd9";
+        c.fillRect(lx - px * 2.4, ly - lw * 0.55, px * 4.8, px * 3.4);
+        c.fillStyle = "#fffdf4";
+        c.fillRect(lx - px * 0.5, ly - lw * 0.55 + px * 0.6, px, px);
+        c.fillStyle = "#f4c84a";
+        c.fillRect(lx - px * 0.5, ly - lw * 0.55 + px * 1.7, px, px);
       }
     }
 
-    // Burrow holes A (left) and B (upper right).
+    // Reeds along pond edges.
+    for (const [fx, fy, rh, tip] of [
+      [-1.02, 0.2, 0.55, 0.2],
+      [-0.92, 0.42, 0.38, 0],
+      [0.98, 0.26, 0.52, 0.18],
+    ]) {
+      const rx = pondX + pondRx * fx;
+      const ry = pondY + pondRy * fy;
+      const h = pondRy * rh;
+      c.fillStyle = "#1f5a37";
+      c.fillRect(Math.round(rx), Math.round(ry - h), Math.max(1.5, px * 0.6), Math.round(h));
+      if (tip > 0) {
+        c.fillStyle = "#7a4a2a";
+        c.fillRect(Math.round(rx), Math.round(ry - h), Math.max(2, px * 0.9), Math.round(h * tip));
+      }
+    }
+
+    // Two burrows.
     for (const hole of [HOME_GARDEN.holeA, HOME_GARDEN.holeB]) {
+      const hx = hole.x * W;
+      const hy = hole.y * H;
+      const hrx = Math.max(7, W * 0.028);
+      const hry = Math.max(4, H * 0.018);
       c.fillStyle = "#181818";
       c.beginPath();
-      c.ellipse(hole.x, hole.y, 11, 6.5, 0, 0, Math.PI * 2);
+      c.ellipse(hx, hy, hrx * 1.15, hry * 1.25, 0, 0, Math.PI * 2);
       c.fill();
       c.fillStyle = "#8a5a36";
       c.beginPath();
-      c.ellipse(hole.x, hole.y - 0.6, 9.5, 5.2, 0, 0, Math.PI * 2);
+      c.ellipse(hx, hy - 0.5, hrx, hry * 1.08, 0, 0, Math.PI * 2);
       c.fill();
       c.fillStyle = "#24150f";
       c.beginPath();
-      c.ellipse(hole.x, hole.y + 0.4, 7, 3.7, 0, 0, Math.PI * 2);
+      c.ellipse(hx, hy + 0.4, hrx * 0.74, hry * 0.76, 0, 0, Math.PI * 2);
       c.fill();
     }
 
-    // Flowing / swaying pixel flowers.
-    HOME_GARDEN.flowers.forEach((flower, index) => {
-      const sway = Math.round(Math.sin(now / 620 + index * 1.25) * 1.6);
-      drawPixelFlower(c, flower.x, flower.y, flower.color, sway);
+    // Flowing/swaying pixel flowers spread across the meadow.
+    homeGardenFlowers.forEach((flower, index) => {
+      const sway = Math.round(Math.sin(now / 680 + index * 1.17) * 1.8);
+      drawPixelBackdropFlower(
+        c,
+        flower.x * W,
+        flower.y * H,
+        flower.color,
+        sway,
+        flower.big,
+      );
     });
 
-    // Pixel butterflies drifting above the grass.
-    for (let i = 0; i < 2; i += 1) {
-      const t = (now / 1000) * (0.6 + i * 0.15) + i * 2.1;
-      const bx = Math.round(64 + 52 * Math.sin(t * 0.7 + i * 1.4) + i * 20);
-      const by = Math.round(38 + 9 * Math.cos(t * 1.1 + i) - i * 2);
+    // Pixel butterflies.
+    for (let i = 0; i < 3; i += 1) {
+      const t = (now / 1000) * (0.55 + i * 0.12) + i * 2.1;
+      const bx = Math.round(W * (0.5 + 0.44 * Math.sin(t * 0.7 + i * 1.4)));
+      const by = Math.round(skyY + (H - skyY) * (0.18 + 0.12 * i) + 9 * Math.cos(t * 1.1 + i));
       const flap = Math.floor(now / 130 + i) % 2 === 0;
       c.fillStyle = "#181818";
-      c.fillRect(bx - 2, by - 1, 5, 3);
-      c.fillStyle = i === 0 ? "#fffdf4" : "#ffe27a";
-      c.fillRect(bx - 1, by, 1, 1);
-      c.fillRect(bx + 1, by, 1, 1);
+      c.fillRect(bx - px, by - px * 0.5, px * 2 + 1, px + 1);
+      c.fillStyle = i === 0 ? "#fffdf4" : i === 1 ? "#ffe27a" : "#ffd0e2";
+      c.fillRect(bx - px * 0.5, by, px, px);
       if (flap) {
-        c.fillStyle = i === 0 ? "#ffd0e2" : "#ffb3c8";
-        c.fillRect(bx - 3, by - 2 + (flap ? 0 : 2), 2, 2);
-        c.fillRect(bx + 2, by - 2, 2, 2);
+        c.fillRect(bx - px * 2, by - px * 1.4, px, px);
+        c.fillRect(bx + px * 1.2, by - px * 1.4, px, px);
       }
     }
 
@@ -9192,21 +9393,23 @@
     if (st.activeCount > 0) {
       if (st.phase === "pond") {
         c.save();
-        c.strokeStyle = "rgba(220, 248, 255, 0.8)";
-        c.lineWidth = 1;
-        const rippleRadius = 4 + Math.sin(now / 210) * 1.5;
+        c.strokeStyle = "rgba(220, 248, 255, 0.82)";
+        c.lineWidth = Math.max(1, px * 0.5);
+        const rippleRadius = Math.max(4, pondRx * 0.24) + Math.sin(now / 210) * 1.6;
         c.beginPath();
-        c.ellipse(Math.round(st.head.x), Math.round(st.head.y) + 1, rippleRadius, rippleRadius * 0.45, 0, 0, Math.PI * 2);
+        c.ellipse(Math.round(st.head.x), Math.round(st.head.y) + 1, rippleRadius, rippleRadius * 0.46, 0, 0, Math.PI * 2);
         c.stroke();
         c.restore();
       }
+
       const count = Math.min(st.activeCount, HOME_GARDEN.bodyLength);
+      const block = Math.max(2, Math.round(W / 150));
       for (let i = count - 1; i >= 0; i -= 1) {
         const part = st.body[i];
         const x = Math.round(part.x);
         const y = Math.round(part.y);
         const isHead = i === 0;
-        const half = isHead ? 3 : 2;
+        const half = isHead ? block + 1 : block;
         c.fillStyle = "#181818";
         c.fillRect(x - half - 1, y - half - 1, (half + 1) * 2, (half + 1) * 2);
         c.fillStyle = isHead
@@ -9219,24 +9422,25 @@
         c.fillRect(x - half, y - half, half * 2, half * 2);
         if (isHead) {
           c.fillStyle = "#fff6cf";
-          c.fillRect(x - 2, y - 2, 2, 1);
+          c.fillRect(x - half + 1, y - half + 1, Math.max(1, block), Math.max(1, Math.floor(block * 0.6)));
           c.fillStyle = "#181818";
           const dx = Math.abs(st.dir.x) >= Math.abs(st.dir.y);
+          const eyeOffset = Math.max(1, block);
           if (dx) {
-            const eyeX = st.dir.x >= 0 ? x + 1 : x - 2;
-            c.fillRect(eyeX, y - 2, 1, 1);
-            c.fillRect(eyeX, y + 1, 1, 1);
+            const eyeX = st.dir.x >= 0 ? x + eyeOffset - 1 : x - eyeOffset;
+            c.fillRect(eyeX, y - eyeOffset, 1, 1);
+            c.fillRect(eyeX, y + eyeOffset - 1, 1, 1);
             if (Math.floor(now / 420) % 6 === 0) {
               c.fillStyle = "#ef5a5a";
-              c.fillRect(st.dir.x >= 0 ? x + 4 : x - 5, y, 1, 1);
+              c.fillRect(st.dir.x >= 0 ? x + half + 2 : x - half - 3, y, 2, 1);
             }
           } else {
-            const eyeY = st.dir.y >= 0 ? y + 1 : y - 2;
-            c.fillRect(x - 2, eyeY, 1, 1);
-            c.fillRect(x + 1, eyeY, 1, 1);
+            const eyeY = st.dir.y >= 0 ? y + eyeOffset - 1 : y - eyeOffset;
+            c.fillRect(x - eyeOffset, eyeY, 1, 1);
+            c.fillRect(x + eyeOffset - 1, eyeY, 1, 1);
             if (Math.floor(now / 420) % 6 === 0) {
               c.fillStyle = "#ef5a5a";
-              c.fillRect(x, st.dir.y >= 0 ? y + 4 : y - 5, 1, 1);
+              c.fillRect(x, st.dir.y >= 0 ? y + half + 2 : y - half - 3, 1, 2);
             }
           }
         }
@@ -9246,6 +9450,7 @@
 
   function updateHomeGarden(now) {
     if (!gardenCtx) return;
+    resizeGardenBackdrop();
     const st = homeGardenState;
     if (!st.initialized || st.lastNow === 0) {
       resetHomeGardenState();
@@ -9254,7 +9459,13 @@
     }
     const dt = Math.min(0.05, Math.max(0, (now - st.lastNow) / 1000));
     st.lastNow = now;
-    const speed = HOME_GARDEN.speed;
+    const W = homeGardenWidth();
+    const H = homeGardenHeight();
+    const speed = Math.max(24, W * 0.15);
+    const pondX = HOME_GARDEN_POND.x * W;
+    const pondY = HOME_GARDEN_POND.y * H;
+    const pondRx = HOME_GARDEN_POND.rx * W;
+    const pondRy = HOME_GARDEN_POND.ry * H;
 
     if (st.phase === "grass") {
       const reached = moveHomeGardenAlongPath(dt, speed);
@@ -9276,14 +9487,12 @@
     } else if (st.phase === "hidden") {
       st.phaseTime += dt;
       if (st.phaseTime >= 0.38) {
+        const holeB = homeGardenPoint(HOME_GARDEN.holeB);
         st.phase = "toPond";
         st.phaseTime = 0;
-        st.head = { ...HOME_GARDEN.holeB };
-        st.body = Array.from({ length: HOME_GARDEN.bodyLength }, () => ({
-          x: HOME_GARDEN.holeB.x,
-          y: HOME_GARDEN.holeB.y,
-        }));
-        st.path = HOME_GARDEN.toPondPath;
+        st.head = { ...holeB };
+        st.body = Array.from({ length: HOME_GARDEN.bodyLength }, () => ({ ...holeB }));
+        st.path = HOME_GARDEN.toPondPath.map(homeGardenPoint);
         st.pointIndex = 1;
         st.grow = 0;
         st.activeCount = 1;
@@ -9297,20 +9506,23 @@
       if (reached) {
         st.phase = "pond";
         st.phaseTime = 0;
-        st.swimAngle = HOME_GARDEN.pond.entryAngle;
+        st.swimAngle = HOME_GARDEN_POND.entryAngle;
       }
     } else if (st.phase === "pond") {
       st.phaseTime += dt;
       st.swimAngle += 1.65 * dt;
-      st.head.x = HOME_GARDEN.pond.x + Math.cos(st.swimAngle) * HOME_GARDEN.pond.rx;
-      st.head.y = HOME_GARDEN.pond.y + Math.sin(st.swimAngle) * HOME_GARDEN.pond.ry;
+      st.head.x = pondX + Math.cos(st.swimAngle) * pondRx;
+      st.head.y = pondY + Math.sin(st.swimAngle) * pondRy;
       st.dir = { x: -Math.sin(st.swimAngle), y: Math.cos(st.swimAngle) };
       followHomeGardenBody();
       st.activeCount = HOME_GARDEN.bodyLength;
       if (st.phaseTime >= 5.4) {
         st.phase = "exitPond";
         st.phaseTime = 0;
-        st.path = [{ x: st.head.x, y: st.head.y }, ...HOME_GARDEN.exitPondPath];
+        st.path = [
+          { x: st.head.x, y: st.head.y },
+          ...HOME_GARDEN.exitPondPath.map(homeGardenPoint),
+        ];
         st.pointIndex = 1;
       }
     } else if (st.phase === "exitPond") {
@@ -9319,7 +9531,7 @@
       if (reached) {
         st.phase = "grass";
         st.phaseTime = 0;
-        st.path = HOME_GARDEN.grassPath;
+        st.path = HOME_GARDEN.grassPath.map(homeGardenPoint);
         st.pointIndex = 1;
       }
     }
@@ -9389,6 +9601,7 @@
 
   function bindResize() {
     resizeCanvas();
+    resizeGardenBackdrop();
 
     if ("ResizeObserver" in window) {
       const observer = new ResizeObserver(resizeCanvas);
@@ -9396,9 +9609,13 @@
     } else {
       window.addEventListener("resize", resizeCanvas);
     }
+    window.addEventListener("resize", resizeGardenBackdrop);
 
     window.addEventListener("orientationchange", () => {
-      window.setTimeout(resizeCanvas, 80);
+      window.setTimeout(() => {
+        resizeCanvas();
+        resizeGardenBackdrop();
+      }, 80);
     });
   }
 
