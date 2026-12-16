@@ -6977,3 +6977,276 @@ body.is-home .overlay__card--account .account-actions {
 body.is-home .overlay__card--account .overlay__copy {
   margin-top: 5px;
 }
+
+/* --------------------------------------------------------------------------
+   15. Catchier, larger feature cards and quick rules (features always above)
+   -------------------------------------------------------------------------- */
+
+body.is-home #briefOverlay {
+  padding: clamp(10px, 2vw, 20px);
+}
+
+body.is-home #briefOverlay .overlay__card--brief {
+  width: min(100%, 1080px);
+  max-height: calc(100vh - 24px);
+  padding: 16px 24px 12px;
+}
+
+body.is-home #briefOverlay .brief-head {
+  padding-bottom: 7px;
+}
+
+body.is-home #briefOverlay .eyebrow {
+  margin-bottom: 7px;
+  padding: 5px 11px;
+  font-size: 0.68rem;
+}
+
+body.is-home #briefOverlay .display-title {
+  font-size: clamp(2.15rem, 3.8vw, 2.95rem);
+}
+
+body.is-home #briefOverlay .overlay__copy {
+  max-width: 760px;
+  margin-top: 7px;
+  font-size: 0.88rem;
+  line-height: 1.38;
+}
+
+body.is-home #briefOverlay .brief-stats {
+  gap: 9px;
+  margin-top: 9px;
+}
+
+body.is-home #briefOverlay .brief-stats > div {
+  padding: 8px 11px;
+  box-shadow: 4px 4px 0 var(--px-black);
+}
+
+body.is-home #briefOverlay .brief-stats span {
+  font-size: 0.6rem;
+}
+
+body.is-home #briefOverlay .brief-stats strong {
+  font-size: 1rem;
+}
+
+body.is-home #briefOverlay .brief-section {
+  margin-top: 12px;
+}
+
+body.is-home #briefOverlay .brief-section h3 {
+  margin-bottom: 7px;
+  padding: 5px 11px;
+  font-size: 0.9rem;
+  letter-spacing: 0.045em;
+  box-shadow: 3px 3px 0 var(--px-black);
+}
+
+body.is-home #briefOverlay .brief-section--features h3::before {
+  margin-right: 6px;
+  color: var(--px-red);
+  content: "\2605";
+}
+
+body.is-home #briefOverlay .brief-feature-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.feature-card {
+  gap: 10px;
+  min-height: 76px;
+  padding: 8px 10px;
+  border: 4px solid var(--px-black);
+  box-shadow: 4px 4px 0 var(--px-black);
+}
+
+.feature-card__badge {
+  width: 60px;
+  height: 48px;
+  font-size: 0.7rem;
+  border-width: 4px;
+}
+
+.feature-card__copy {
+  gap: 3px;
+}
+
+.feature-card__copy strong {
+  font-size: 1.08rem;
+  line-height: 1.16;
+}
+
+.feature-card__short {
+  font-size: 0.86rem;
+  font-weight: 800;
+  line-height: 1.36;
+}
+
+.feature-card.is-new {
+  box-shadow:
+    4px 4px 0 var(--px-black),
+    inset 0 0 0 3px #ef5a5a;
+}
+
+body.is-home #briefOverlay .brief-badge {
+  margin-right: 6px;
+  padding: 2px 6px;
+  font-size: 0.58rem;
+  border: 2px solid var(--px-black);
+  vertical-align: 2px;
+}
+
+body.is-home #briefOverlay .brief-rules-list {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 10px;
+}
+
+body.is-home #briefOverlay .brief-rules-list li {
+  padding: 8px 9px 8px 25px;
+  color: var(--px-ink);
+  font-size: 0.86rem;
+  font-weight: 800;
+  line-height: 1.36;
+  background: var(--px-white);
+  border: 3px solid var(--px-black);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--px-black);
+}
+
+body.is-home #briefOverlay .brief-rules-list li:nth-child(even) {
+  background: #f1f8ff;
+}
+
+body.is-home #briefOverlay .brief-rules-list li::before {
+  top: 12px;
+  left: 8px;
+  width: 8px;
+  height: 8px;
+  background: var(--px-yellow);
+  border: 2px solid var(--px-black);
+}
+
+body.is-home #briefOverlay .brief-rules-list li strong {
+  display: inline;
+  padding: 1px 4px;
+  color: var(--px-black);
+  font-weight: 900;
+  background: var(--px-yellow);
+  border: 1px solid var(--px-black);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+body.is-home #briefOverlay .brief-rules-list li.is-new {
+  background: #fff6d6;
+  border-color: var(--px-black);
+  box-shadow: 3px 3px 0 var(--px-red);
+}
+
+body.is-home #briefOverlay .overlay__actions {
+  margin-top: 10px;
+}
+
+body.is-home #briefOverlay .btn {
+  min-height: 46px;
+  padding: 9px 20px;
+  font-size: 0.88rem;
+}
+
+body.is-home #briefOverlay .brief-footnote {
+  margin-top: 6px;
+  font-size: 0.62rem;
+}
+
+@media (max-width: 1000px) {
+  body.is-home #briefOverlay .overlay__card--brief {
+    width: min(100%, 760px);
+    padding: 16px 16px 13px;
+  }
+
+  body.is-home #briefOverlay .brief-feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  body.is-home #briefOverlay .brief-rules-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  body.is-home #briefOverlay {
+    padding: 8px;
+  }
+
+  body.is-home #briefOverlay .overlay__card--brief {
+    width: min(100%, 600px);
+    max-height: calc(100vh - 16px);
+    padding: 14px 11px 11px;
+  }
+
+  body.is-home #briefOverlay .display-title {
+    font-size: clamp(1.8rem, 7.8vw, 2.3rem);
+  }
+
+  body.is-home #briefOverlay .brief-feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .feature-card {
+    gap: 8px;
+    min-height: 70px;
+    padding: 8px;
+    border-width: 3px;
+    box-shadow: 3px 3px 0 var(--px-black);
+  }
+
+  .feature-card__badge {
+    width: 48px;
+    height: 40px;
+    font-size: 0.62rem;
+    border-width: 3px;
+  }
+
+  .feature-card__copy strong {
+    font-size: 0.94rem;
+  }
+
+  .feature-card__short {
+    font-size: 0.78rem;
+  }
+
+  body.is-home #briefOverlay .brief-rules-list {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+
+  body.is-home #briefOverlay .brief-rules-list li {
+    padding: 8px 9px 8px 25px;
+    font-size: 0.8rem;
+  }
+
+  body.is-home #briefOverlay .brief-rules-list li::before {
+    top: 12px;
+    left: 8px;
+  }
+
+  body.is-home #briefOverlay .brief-section h3 {
+    font-size: 0.8rem;
+    padding: 5px 9px;
+  }
+
+  body.is-home #briefOverlay .btn {
+    min-height: 44px;
+    padding: 9px 14px;
+    font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 560px) {
+  body.is-home #briefOverlay .brief-feature-grid {
+    grid-template-columns: 1fr;
+  }
+}

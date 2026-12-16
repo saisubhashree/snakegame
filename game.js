@@ -2574,7 +2574,7 @@
       const brain =
         chaser.ai === "hunter"
           ? chaser.lead > 0
-            ? "predicts your path"
+            ? "predicts path"
             : "shortest path"
           : "chases directly";
       items.push({
@@ -2582,7 +2582,7 @@
         badge: "HUNT",
         tone: "red",
         title: "White hunter",
-        short: `${speed} · body ${chaser.length} · ${brain}. Touch = game over.`,
+        short: `${speed} · ${brain} · body ${chaser.length}. Touch = death.`,
       });
     }
     if (level.bombs > 0) {
@@ -2864,7 +2864,14 @@
     });
 
     dom.briefFeatures.replaceChildren();
-    getFeatureList(level).forEach((item) => {
+    const featureItems = getFeatureList(level);
+    // Show brand-new mechanics first inside the feature grid, and keep the
+    // whole feature grid above the quick-rules section.
+    const orderedFeatures = [
+      ...featureItems.filter((item) => INTRO_LEVELS[item.key] === level.id),
+      ...featureItems.filter((item) => INTRO_LEVELS[item.key] !== level.id),
+    ];
+    orderedFeatures.forEach((item) => {
       const isNew = INTRO_LEVELS[item.key] === level.id;
       const li = document.createElement("li");
       li.className = `feature-card feature-card--${item.tone}`;
@@ -2882,7 +2889,7 @@
         const newBadge = document.createElement("span");
         newBadge.className = "brief-badge";
         newBadge.textContent = "NEW";
-        title.append(newBadge);
+        title.append(newBadge, " ");
       }
       title.append(document.createTextNode(item.title));
       const short = document.createElement("span");
@@ -2902,7 +2909,7 @@
         const newBadge = document.createElement("span");
         newBadge.className = "brief-badge";
         newBadge.textContent = "NEW";
-        li.append(newBadge);
+        li.append(newBadge, " ");
       }
       const title = document.createElement("strong");
       title.textContent = `${rule.title}: `;
