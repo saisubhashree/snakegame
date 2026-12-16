@@ -1,10 +1,18 @@
 # BASILISK REALM — 20-Level Campaign
 
+## ▶ Play online
+
+### **[Click here to play Basilisk Realm](https://saisubhashree.github.io/snakegame/)**
+
+**Hosted link:** https://saisubhashree.github.io/snakegame/
+
+No install or terminal needed — open the link on any modern desktop or mobile browser and play. Player accounts, progress, lives and high scores are saved locally in each visitor's own browser.
+
 A playful snake campaign built with vanilla HTML, CSS and JavaScript — no frameworks, no build step, no external images and no downloads. Every visual, particle and sound effect is generated in the browser. The entire UI uses a pixel-art RGB interface with black/white outlines, while the canvas playfield (snake, orbs, hazards and living realm backdrop) stays smooth and unpixelated.
 
-## Run it
+## Run it locally (optional)
 
-You can open `index.html` directly, but a local web server is recommended so browser storage and audio behave consistently:
+The game is hosted on GitHub Pages, but you can also run it locally. You can open `index.html` directly, though a local web server is recommended so browser storage and audio behave consistently:
 
 ```bash
 cd snakegame
