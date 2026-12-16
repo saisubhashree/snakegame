@@ -5073,8 +5073,11 @@
         // A frozen snake can still have its body cut by a moving head.
         if (plan.newSegments.length !== snake.segments.length) {
           snake.segments = plan.newSegments;
-          snake.prevSegments = cloneCells(plan.newSegments);
         }
+        // Keep the frozen snake anchored to its current cells. Without this,
+        // the renderer keeps interpolating from the pre-freeze position and
+        // the snake visibly rewinds/glitches on every tick while frozen.
+        snake.prevSegments = cloneCells(snake.segments);
       } else {
         snake.prevSegments = cloneCells(snake.segments);
         snake.segments = plan.newSegments;
@@ -5140,7 +5143,7 @@
       state.snakes.length > 0
     ) {
       const lead = state.snakes[0];
-      if (lead.segments.length > 4) {
+      if (lead.segments.length > 4 && !isSnakeFrozen(lead)) {
         const tail = lead.segments[lead.segments.length - 1];
         state.particles.push({
           x: tail.x + 0.5 + (Math.random() - 0.5) * 0.2,
