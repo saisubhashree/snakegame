@@ -156,30 +156,35 @@
     grassland: {
       label: "Grassland",
       blurb: "Grass tufts, wildflowers, mushrooms and drifting petals.",
+      short: "Grass, wildflowers & butterflies",
       accent: "#79c98a",
       color: "#55c26d",
     },
     pond: {
       label: "Lotus Pond",
       blurb: "Rippling water, lotus pads, blossoms and koi.",
+      short: "Lotus pond, koi & ripples",
       accent: "#7fd4e8",
       color: "#4a93e6",
     },
     underground: {
       label: "Underground Soil",
       blurb: "Brown earth, curling roots, buried stones and pebbles.",
+      short: "Brown soil, roots & pebbles",
       accent: "#c08b5c",
       color: "#b86a3f",
     },
     desert: {
       label: "Desert",
       blurb: "Warm sand, dunes, cacti and sun-baked rocks.",
+      short: "Sand dunes, cacti & sun",
       accent: "#e4b15e",
       color: "#f2c84b",
     },
     treasure: {
       label: "Treasure Vault",
       blurb: "Gold coins, crowns, jewellery, rubies and royal relics.",
+      short: "Gold, crowns, gems & rubies",
       accent: "#f0c35a",
       color: "#e45b52",
     },
@@ -489,36 +494,36 @@
 
   const RULE_LIBRARY = {
     balls: {
-      title: "Orbs & score floor",
-      text: "Blue +3, green +2, pink +4 grow you. Red -5, black -3 shrink you. Reach -25 and the level ends at once.",
+      title: "Orb points",
+      text: "Blue +3 · Green +2 · Pink +4 · Red -5 · Black -3",
     },
     corruption: {
-      title: "Ten-orb corruption",
-      text: "At 10 orbs on the board, 3 turn red (-5) and 2 turn black (-3); the other 5 become blue, green or pink.",
+      title: "At 10 orbs",
+      text: "3 turn red, 2 turn black",
     },
     floor: {
       title: "Score floor",
-      text: "If your score reaches -25 at any moment, the level ends immediately.",
+      text: "-25 score ends the level",
     },
     normalTime: {
-      title: "90-second clock",
-      text: "Reach the target score before the 1:30 timer runs out.",
+      title: "90s timer",
+      text: "Reach target before 1:30",
     },
     specialTime: {
-      title: "No time limit",
-      text: "Special levels are untimed. Clear the target while surviving the white snake.",
+      title: "No timer",
+      text: "Reach target & survive",
     },
     chaser: {
-      title: "White hunter",
-      text: "On a 10-second cycle the white snake emerges from the grey hole, hunts for 10 seconds, then returns. Any contact = game over.",
+      title: "White snake",
+      text: "Hunts 10s · any touch = game over",
     },
     divide: {
-      title: "Division",
-      text: "At 20+ points and 4+ segments, press Q / Split. Your tail half becomes autonomous; each split doubles pace and orb spawn/fade speed.",
+      title: "Split",
+      text: "20+ pts & 4+ segments · Q · pace ×2",
     },
     splitCollision: {
-      title: "Split collisions",
-      text: "Head-on = game over. Body hits cut the victim back (1 point per segment, attacker never grows). Tail hits devour the whole snake.",
+      title: "Split clash",
+      text: "Head-on = game over · body cut = -1/section · tail eats all",
     },
   };
 
@@ -2558,58 +2563,80 @@
 
     if (level.chaser) {
       const chaser = level.chaser;
-      const speed = chaser.step <= 130
-        ? "blistering"
-        : chaser.step <= 185
-          ? "fast"
-          : chaser.step <= 240
-            ? "steady"
-            : "slow";
+      const speed =
+        chaser.step <= 130
+          ? "Very fast"
+          : chaser.step <= 185
+            ? "Fast"
+            : chaser.step <= 240
+              ? "Steady"
+              : "Slow";
       const brain =
         chaser.ai === "hunter"
           ? chaser.lead > 0
-            ? "It predicts your line and takes the shortest path."
-            : "It takes the shortest path through the grid."
-          : "It homes in on your position.";
+            ? "predicts your path"
+            : "shortest path"
+          : "chases directly";
       items.push({
         key: "chaser",
-        html: `<strong>White hunter</strong> — on a 10-second cycle it emerges from the ${CORNER_LABELS[level.corner]} grey hole, hunts for 10 seconds, then returns to its hole before re-emerging. Any contact = game over. <em>${speed[0].toUpperCase() + speed.slice(1)} speed · body ${chaser.length}. ${brain}</em>`,
+        badge: "HUNT",
+        tone: "red",
+        title: "White hunter",
+        short: `${speed} · body ${chaser.length} · ${brain}. Touch = game over.`,
       });
     }
     if (level.bombs > 0) {
       items.push({
         key: "bombs",
-        html: `<strong>${level.bombs} bomb${level.bombs === 1 ? "" : "s"}</strong> — live mines on the grid. Touching one with any of your snake heads is instant game over.`,
+        badge: "BOMB",
+        tone: "red",
+        title: `${level.bombs} bomb${level.bombs === 1 ? "" : "s"}`,
+        short: "Touch one = instant game over.",
       });
     }
     if (level.ice > 0) {
       items.push({
         key: "ice",
-        html: `<strong>${level.ice} frozen block${level.ice === 1 ? "" : "s"}</strong> — entering a frozen cell locks that snake for 7 seconds. The clock, orbs and white snake keep moving.`,
+        badge: "ICE",
+        tone: "blue",
+        title: `${level.ice} frozen block${level.ice === 1 ? "" : "s"}`,
+        short: "Stepping on one freezes you for 7 seconds.",
       });
     }
     if (level.portals > 0) {
       items.push({
         key: "portals",
-        html: `<strong>${level.portals} teleport pair${level.portals === 1 ? "" : "s"}</strong> — enter one matching hole and your head exits from its twin.`,
+        badge: "WARP",
+        tone: "cyan",
+        title: `${level.portals} teleport pair${level.portals === 1 ? "" : "s"}`,
+        short: "Enter one hole, exit its twin.",
       });
     }
     if (level.divide) {
       items.push({
         key: "divide",
-        html: `<strong>Snake division</strong> — at 20+ points and 4+ segments, press <kbd>Q</kbd> or tap Split. Your tail half becomes an autonomous snake; each division doubles pace, orb spawn rate and orb fade rate.`,
+        badge: "SPLIT",
+        tone: "yellow",
+        title: "Snake division",
+        short: "At 20+ pts press Q. Tail goes solo; pace & orbs ×2.",
       });
     }
     if (items.length === 0) {
       items.push({
         key: "none",
-        html: "<strong>Standard board</strong> — no bombs, frozen blocks, teleport holes, division or white snake. Pure orb collection.",
+        badge: "STAR",
+        tone: "green",
+        title: "Classic board",
+        short: "No hazards — just collect orbs.",
       });
     }
     const theme = level.themeInfo || THEMES[level.theme];
     items.push({
       key: "realm",
-      html: `<strong>${theme.label} realm</strong> — ${theme.blurb} The backdrop reacts to movement but is purely visual and never changes the rules.`,
+      badge: "REALM",
+      tone: "green",
+      title: `${theme.label} realm`,
+      short: `${theme.short}. Scenery only.`,
     });
     return items;
   }
@@ -2625,7 +2652,12 @@
   }
 
   function getRulesForLevel(level) {
-    const keys = ["balls", "corruption", level.special ? "specialTime" : "normalTime"];
+    const keys = [
+      "balls",
+      "corruption",
+      "floor",
+      level.special ? "specialTime" : "normalTime",
+    ];
     if (level.chaser) keys.push("chaser");
     if (level.divide) keys.push("divide", "splitCollision");
     return keys.map((key) => ({
@@ -2806,11 +2838,12 @@
   }
 
   function renderBrief(level) {
+    const cleared = save.cleared.includes(level.id);
     dom.briefEyebrowDot.className = `eyebrow__dot ${level.special ? "eyebrow__dot--violet" : ""}`;
     dom.briefEyebrow.textContent = `LEVEL ${pad2(level.id)} OF 20 · ${level.special ? "SPECIAL" : "NORMAL"}`;
     dom.briefTitle.innerHTML = titleWithLastWord(level.name);
     dom.briefSummary.textContent = level.description;
-    dom.briefFootnote.textContent = save.cleared.includes(level.id)
+    dom.briefFootnote.textContent = cleared
       ? "Cleared level practice: failing, restarting or quitting costs no life."
       : "Failure, restart and quit each cost 1 life. Clearing a level costs none.";
 
@@ -2818,7 +2851,8 @@
     [
       ["TARGET", `+${level.target} pts`],
       ["CLOCK", level.timeLimit ? "1:30" : "No limit"],
-      ["REALM", level.themeInfo?.label || "Realm"],
+      ["TYPE", level.special ? "Special" : "Normal"],
+      ["LIVES", cleared ? "Free replay" : `${save.lives}/5 left`],
     ].forEach(([label, value]) => {
       const cell = document.createElement("div");
       const span = document.createElement("span");
@@ -2831,18 +2865,48 @@
 
     dom.briefFeatures.replaceChildren();
     getFeatureList(level).forEach((item) => {
-      const li = document.createElement("li");
       const isNew = INTRO_LEVELS[item.key] === level.id;
-      li.innerHTML = `${isNew ? '<span class="brief-badge">NEW</span>' : ""}${item.html}`;
+      const li = document.createElement("li");
+      li.className = `feature-card feature-card--${item.tone}`;
       if (isNew) li.classList.add("is-new");
+
+      const badge = document.createElement("span");
+      badge.className = "feature-card__badge";
+      badge.setAttribute("aria-hidden", "true");
+      badge.textContent = item.badge;
+
+      const copy = document.createElement("div");
+      copy.className = "feature-card__copy";
+      const title = document.createElement("strong");
+      if (isNew) {
+        const newBadge = document.createElement("span");
+        newBadge.className = "brief-badge";
+        newBadge.textContent = "NEW";
+        title.append(newBadge);
+      }
+      title.append(document.createTextNode(item.title));
+      const short = document.createElement("span");
+      short.className = "feature-card__short";
+      short.textContent = item.short;
+
+      copy.append(title, short);
+      li.append(badge, copy);
       dom.briefFeatures.append(li);
     });
 
     dom.briefRules.replaceChildren();
     getRulesForLevel(level).forEach((rule) => {
       const li = document.createElement("li");
-      li.innerHTML = `${rule.isNew ? '<span class="brief-badge">NEW</span>' : ""}<strong>${escapeHtml(rule.title)}.</strong> ${rule.text}`;
       if (rule.isNew) li.classList.add("is-new");
+      if (rule.isNew) {
+        const newBadge = document.createElement("span");
+        newBadge.className = "brief-badge";
+        newBadge.textContent = "NEW";
+        li.append(newBadge);
+      }
+      const title = document.createElement("strong");
+      title.textContent = `${rule.title}: `;
+      li.append(title, document.createTextNode(rule.text));
       dom.briefRules.append(li);
     });
   }
@@ -2922,6 +2986,7 @@
 
     document.body.classList.toggle("has-overlay", Boolean(name));
     document.body.classList.toggle("is-home-screen", name === "start");
+    document.body.classList.toggle("is-brief-open", name === "brief");
     // The whole interface (home, HUD, sidebar, menus and overlays) uses the
     // playful pixel-art treatment. Only the canvas playfield stays smooth.
     document.body.classList.add("is-home");
@@ -8185,7 +8250,7 @@
       ctx.fill();
 
       ctx.fillStyle = info.text;
-      ctx.font = `800 ${Math.max(9, u * 0.245)}px ${CANVAS_FONT}`;
+      ctx.font = `800 ${Math.max(10, u * 0.27)}px ${CANVAS_FONT}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.shadowColor = info.text === "#ffffff" ? "rgba(0,0,0,0.65)" : "rgba(255,255,255,0.25)";
@@ -8526,7 +8591,7 @@
       const rise = (1 - Math.pow(1 - age, 2)) * u * 0.85;
       const x = floater.x * board.cellW;
       const y = floater.y * board.cellH - rise;
-      const fontSize = Math.max(10 * board.dpr, u * floater.size);
+      const fontSize = Math.max(10 * board.dpr, u * floater.size * 1.12);
 
       ctx.globalAlpha = alpha;
       ctx.font = `700 ${fontSize}px ${CANVAS_FONT}`;

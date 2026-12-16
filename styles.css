@@ -5881,3 +5881,1099 @@ body.is-home .overlay__card--map {
       rgba(143, 211, 236, 0.16);
   }
 }
+
+/* --------------------------------------------------------------------------
+   13. Larger, more readable type across the interface
+   -------------------------------------------------------------------------- */
+
+body.is-home .topbar__tag {
+  font-size: 0.62rem;
+}
+
+body.is-home .brand__words strong,
+body.is-home .brand__words span {
+  font-size: 1.12rem;
+}
+
+.account-button {
+  font-size: 0.66rem;
+}
+
+.account-button__badge {
+  font-size: 0.68rem;
+}
+
+body.is-home #startOverlay .eyebrow {
+  padding: 4px 9px;
+  font-size: 0.6rem;
+}
+
+body.is-home #startOverlay .display-title {
+  font-size: clamp(1.75rem, 3.2vw, 2.45rem);
+}
+
+body.is-home .overlay__card--map .start-card__intro {
+  max-width: 580px;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+body.is-home .lives-banner__label {
+  font-size: 0.58rem;
+}
+
+body.is-home .lives-banner__text {
+  font-size: 0.78rem;
+}
+
+body.is-home .lives-banner__timer {
+  font-size: 0.62rem;
+}
+
+body.is-home .lives-banner .life-pip {
+  font-size: 1.08rem;
+}
+
+body.is-home #startOverlay .level-node {
+  min-height: 52px;
+  padding: 8px 2px 6px;
+}
+
+body.is-home #startOverlay .level-node__num {
+  font-size: 0.96rem;
+}
+
+body.is-home #startOverlay .level-node__meta {
+  font-size: 0.52rem;
+}
+
+body.is-home #startOverlay .level-node.is-locked .level-node__meta {
+  font-size: 0.46rem;
+}
+
+body.is-home .level-preview {
+  padding: 9px 12px;
+}
+
+body.is-home .level-preview__title {
+  font-size: 0.8rem;
+}
+
+body.is-home .level-preview__meta {
+  font-size: 0.57rem;
+}
+
+body.is-home .level-preview__features {
+  font-size: 0.56rem;
+}
+
+body.is-home #startButton {
+  min-height: 48px;
+  padding: 10px 20px;
+  font-size: 0.84rem;
+}
+
+body.is-home #startOverlay #menuAccountButton {
+  min-height: 48px;
+  padding: 10px 16px;
+  font-size: 0.72rem;
+}
+
+body.is-home .start-card__tip {
+  font-size: 0.61rem;
+}
+
+body.is-home .audio-start-note {
+  font-size: 0.53rem;
+}
+
+body.is-home .panel {
+  padding: 16px;
+}
+
+body.is-home .panel__label {
+  font-size: 0.6rem;
+}
+
+body.is-home .panel__badge {
+  font-size: 0.52rem;
+}
+
+body.is-home .panel__index {
+  font-size: 0.62rem;
+}
+
+body.is-home .panel h2 {
+  font-size: 1.26rem;
+}
+
+body.is-home .panel__copy {
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+body.is-home .mode-facts span {
+  font-size: 0.56rem;
+}
+
+body.is-home .mode-facts strong {
+  font-size: 0.8rem;
+}
+
+body.is-home .panel__note {
+  font-size: 0.67rem;
+  line-height: 1.5;
+}
+
+body.is-home .feature-tag {
+  padding: 4px 7px;
+  font-size: 0.56rem;
+}
+
+body.is-home .orb-list strong {
+  font-size: 0.76rem;
+}
+
+body.is-home .orb-list em {
+  font-size: 0.8rem;
+}
+
+body.is-home .side-lives-text {
+  font-size: 0.8rem;
+}
+
+body.is-home .footer {
+  font-size: 0.62rem;
+}
+
+body.is-home .hint {
+  font-size: 0.62rem;
+}
+
+body.is-home kbd {
+  font-size: 0.6rem;
+}
+
+body.is-home .dpad__button {
+  font-size: 1.15rem;
+}
+
+body.is-home .stat__label {
+  font-size: 0.62rem;
+}
+
+body.is-home .stat__value {
+  font-size: clamp(1.45rem, 2.15vw, 1.85rem);
+}
+
+body.is-home .stat__sub {
+  font-size: 0.82rem;
+}
+
+body.is-home .life-pip {
+  font-size: 0.96rem;
+}
+
+body.is-home .status-pill,
+body.is-home .mode-chip {
+  font-size: 0.61rem;
+}
+
+body.is-home .effect-chip {
+  font-size: 0.6rem;
+}
+
+body.is-home .effect-chip em {
+  font-size: 0.57rem;
+}
+
+body.is-home .btn--split {
+  min-height: 37px;
+  padding: 8px 11px;
+  font-size: 0.64rem;
+}
+
+body.is-home .overlay .eyebrow {
+  font-size: 0.58rem;
+}
+
+body.is-home .overlay .display-title {
+  font-size: clamp(1.8rem, 3.3vw, 2.55rem);
+}
+
+body.is-home .overlay__copy {
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+body.is-home .overlay .btn {
+  min-height: 44px;
+  padding: 9px 16px;
+  font-size: 0.76rem;
+}
+
+body.is-home .overlay .btn kbd {
+  font-size: 0.6rem;
+}
+
+body.is-home .pause-lives {
+  padding: 6px 9px;
+  font-size: 0.66rem;
+}
+
+body.is-home .overlay__card--compact {
+  width: min(100%, 500px);
+  padding: 21px 22px 19px;
+}
+
+body.is-home .overlay__card--results {
+  width: min(100%, 540px);
+  padding: 18px 22px 17px;
+}
+
+body.is-home .overlay__card--compact .btn {
+  min-height: 42px;
+  padding: 8px 12px;
+  font-size: 0.68rem;
+}
+
+body.is-home .final-score__label {
+  font-size: 0.55rem;
+}
+
+body.is-home .final-score > strong {
+  font-size: clamp(1.85rem, 3.6vw, 2.45rem);
+}
+
+body.is-home .record-badge {
+  font-size: 0.53rem;
+}
+
+body.is-home .result-grid span {
+  font-size: 0.5rem;
+}
+
+body.is-home .result-grid strong {
+  font-size: 0.72rem;
+}
+
+body.is-home .life-loss-note {
+  font-size: 0.6rem;
+}
+
+body.is-home .toast__icon {
+  font-size: 0.64rem;
+}
+
+body.is-home .toast__copy strong {
+  font-size: 0.7rem;
+}
+
+body.is-home .toast__copy span {
+  font-size: 0.56rem;
+}
+
+body.is-home .overlay__card--account .overlay__copy {
+  font-size: 0.7rem;
+}
+
+.account-current__copy strong {
+  font-size: 0.82rem;
+}
+
+.account-current__copy span {
+  font-size: 0.62rem;
+}
+
+.account-tab {
+  padding: 8px 10px;
+  font-size: 0.72rem;
+}
+
+.account-field > span {
+  font-size: 0.55rem;
+}
+
+.account-field input {
+  min-height: 38px;
+  padding: 7px 9px;
+  font-size: 0.76rem;
+}
+
+.account-submit {
+  min-height: 40px;
+  padding: 8px 12px;
+  font-size: 0.74rem;
+}
+
+.account-error {
+  font-size: 0.64rem;
+}
+
+.account-note {
+  font-size: 0.54rem;
+}
+
+@media (max-width: 780px) {
+  body.is-home .stat__label {
+    font-size: 0.56rem;
+  }
+
+  body.is-home .stat__value {
+    font-size: clamp(1.32rem, 2.4vw, 1.55rem);
+  }
+
+  body.is-home .stat__sub {
+    font-size: 0.72rem;
+  }
+
+  body.is-home .account-button {
+    font-size: 0.6rem;
+  }
+}
+
+@media (max-width: 620px) {
+  body.is-home #startOverlay .display-title {
+    font-size: clamp(1.55rem, 7vw, 2rem);
+  }
+
+  body.is-home .overlay__card--map .start-card__intro {
+    font-size: 0.72rem;
+  }
+
+  body.is-home .stat__label {
+    font-size: 0.52rem;
+    letter-spacing: 0.04em;
+  }
+
+  body.is-home .stat__value {
+    font-size: 1.22rem;
+  }
+
+  body.is-home .stat__sub {
+    font-size: 0.66rem;
+  }
+
+  body.is-home .life-pip {
+    font-size: 0.86rem;
+  }
+
+  body.is-home .status-pill,
+  body.is-home .mode-chip {
+    font-size: 0.54rem;
+  }
+
+  body.is-home .effect-chip {
+    font-size: 0.51rem;
+  }
+
+  body.is-home .effect-chip em {
+    font-size: 0.48rem;
+  }
+
+  body.is-home .btn--split {
+    min-height: 33px;
+    padding: 6px 8px;
+    font-size: 0.54rem;
+  }
+
+  body.is-home .account-button {
+    font-size: 0.56rem;
+  }
+
+  body.is-home .account-button__badge {
+    font-size: 0.6rem;
+  }
+
+  body.is-home .panel h2 {
+    font-size: 1.2rem;
+  }
+
+  body.is-home .panel__copy {
+    font-size: 0.74rem;
+  }
+
+  body.is-home .panel__note {
+    font-size: 0.63rem;
+  }
+
+  body.is-home #startButton {
+    min-height: 46px;
+    font-size: 0.78rem;
+  }
+
+  body.is-home #startOverlay #menuAccountButton {
+    min-height: 46px;
+    font-size: 0.67rem;
+  }
+
+  body.is-home .start-card__tip {
+    font-size: 0.56rem;
+  }
+
+  body.is-home .audio-start-note {
+    font-size: 0.5rem;
+  }
+
+  body.is-home .overlay .display-title {
+    font-size: clamp(1.65rem, 7.2vw, 2.15rem);
+  }
+
+  body.is-home .overlay__copy {
+    font-size: 0.7rem;
+  }
+
+  body.is-home .overlay .btn {
+    font-size: 0.72rem;
+  }
+
+  body.is-home .overlay .eyebrow {
+    font-size: 0.54rem;
+  }
+
+  body.is-home .account-tab {
+    font-size: 0.66rem;
+  }
+
+  body.is-home .account-field input {
+    font-size: 0.72rem;
+  }
+
+  body.is-home .overlay__card--compact .btn {
+    font-size: 0.62rem;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   14. Eye-catching full-screen mission brief pop-up
+   -------------------------------------------------------------------------- */
+
+body.is-brief-open {
+  overflow: hidden;
+}
+
+body.is-home #briefOverlay {
+  position: fixed;
+  inset: 38px 0 0;
+  z-index: 130;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(14px, 3vw, 30px);
+  overflow-y: auto;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 50%, transparent 50%) 0 0 / 26px 26px,
+    linear-gradient(rgba(255, 255, 255, 0.04) 50%, transparent 50%) 0 0 / 26px 26px,
+    rgba(8, 16, 28, 0.78);
+  backdrop-filter: blur(4px);
+}
+
+body.is-home #briefOverlay .overlay__card--brief {
+  width: min(100%, 800px);
+  max-height: calc(100vh - 38px - 28px);
+  margin: auto;
+  padding: 20px 24px 16px;
+  overflow-y: auto;
+  color: var(--px-ink);
+  font-family: var(--px-font);
+  text-align: left;
+  background: var(--px-paper);
+  border: 4px solid var(--px-black);
+  border-radius: 0;
+  box-shadow:
+    0 0 0 5px var(--px-white),
+    9px 9px 0 5px var(--px-black);
+}
+
+body.is-home #briefOverlay .brief-head {
+  padding-bottom: 10px;
+  text-align: center;
+  border-bottom: 3px dashed #b9b2a1;
+}
+
+body.is-home #briefOverlay .eyebrow {
+  margin-bottom: 7px;
+  padding: 4px 9px;
+  color: var(--px-black);
+  font-family: var(--px-font);
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  background: var(--px-yellow);
+  border: 2px solid var(--px-black);
+  border-radius: 0;
+  box-shadow: 2px 2px 0 var(--px-black);
+}
+
+body.is-home #briefOverlay .display-title {
+  margin: 0;
+  color: var(--px-black);
+  font-family: var(--px-font);
+  font-size: clamp(2rem, 4vw, 2.85rem);
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: 0.005em;
+  text-shadow: 4px 4px 0 rgba(24, 24, 24, 0.14);
+}
+
+body.is-home #briefOverlay .display-title span {
+  color: #2464c4;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: 4px 4px 0 var(--px-yellow);
+}
+
+body.is-home #briefOverlay .overlay__copy {
+  max-width: 620px;
+  margin: 7px auto 0;
+  color: #3b4252;
+  font-family: var(--px-font);
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: center;
+}
+
+body.is-home #briefOverlay .brief-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+body.is-home #briefOverlay .brief-stats > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 10px;
+  text-align: left;
+  background: var(--px-white);
+  border: 3px solid var(--px-black);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--px-black);
+}
+
+body.is-home #briefOverlay .brief-stats span {
+  color: #555b6b;
+  font-family: var(--px-font);
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+body.is-home #briefOverlay .brief-stats strong {
+  color: var(--px-black);
+  font-family: var(--px-font);
+  font-size: 0.92rem;
+  font-weight: 900;
+}
+
+body.is-home #briefOverlay .brief-section {
+  margin-top: 16px;
+}
+
+body.is-home #briefOverlay .brief-section h3 {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 4px 8px;
+  color: var(--px-black);
+  font-family: var(--px-font);
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--px-yellow);
+  border: 2px solid var(--px-black);
+  box-shadow: 2px 2px 0 var(--px-black);
+}
+
+body.is-home #briefOverlay .brief-section--rules h3 {
+  color: var(--px-ink);
+  background: #d8ecff;
+}
+
+body.is-home #briefOverlay .brief-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.feature-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 68px;
+  padding: 9px 11px;
+  background: var(--px-white);
+  border: 3px solid var(--px-black);
+  border-radius: 0;
+  box-shadow: 4px 4px 0 var(--px-black);
+}
+
+.feature-card__badge {
+  display: grid;
+  flex: 0 0 auto;
+  width: 58px;
+  height: 46px;
+  color: var(--px-black);
+  font-family: var(--px-font);
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  background: var(--px-yellow);
+  border: 3px solid var(--px-black);
+  place-items: center;
+}
+
+.feature-card--red {
+  background: #fff0ed;
+}
+
+.feature-card--red .feature-card__badge {
+  color: var(--px-white);
+  background: #ef5a5a;
+}
+
+.feature-card--blue {
+  background: #eef6ff;
+}
+
+.feature-card--blue .feature-card__badge {
+  color: var(--px-white);
+  background: #4a93e6;
+}
+
+.feature-card--cyan {
+  background: #edf9fc;
+}
+
+.feature-card--cyan .feature-card__badge {
+  color: var(--px-black);
+  background: #7fd4e8;
+}
+
+.feature-card--yellow {
+  background: #fff8e0;
+}
+
+.feature-card--green {
+  background: #effaf0;
+}
+
+.feature-card--green .feature-card__badge {
+  color: var(--px-black);
+  background: #58c472;
+}
+
+.feature-card__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.feature-card__copy strong {
+  color: var(--px-black);
+  font-family: var(--px-font);
+  font-size: 0.9rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.feature-card__short {
+  color: #3b4252;
+  font-family: var(--px-font);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.38;
+}
+
+body.is-home #briefOverlay .brief-rules-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+body.is-home #briefOverlay .brief-rules-list li {
+  position: relative;
+  padding: 6px 8px 6px 20px;
+  color: #3b4252;
+  font-family: var(--px-font);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.4;
+  background: var(--px-white);
+  border: 2px dashed #b9b2a1;
+  border-radius: 0;
+}
+
+body.is-home #briefOverlay .brief-rules-list li::before {
+  position: absolute;
+  top: 11px;
+  left: 7px;
+  width: 6px;
+  height: 6px;
+  content: "";
+  background: var(--px-blue);
+  border: 1px solid var(--px-black);
+}
+
+body.is-home #briefOverlay .brief-rules-list li strong {
+  color: var(--px-black);
+  font-weight: 900;
+}
+
+body.is-home #briefOverlay .brief-rules-list li.is-new {
+  background: #fff6d6;
+  border-style: solid;
+  border-color: var(--px-black);
+}
+
+body.is-home #briefOverlay .brief-badge {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 1px 4px;
+  color: var(--px-white);
+  font-family: var(--px-font);
+  font-size: 0.47rem;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  background: var(--px-red);
+  border: 1px solid var(--px-black);
+  border-radius: 0;
+  vertical-align: 2px;
+}
+
+body.is-home #briefOverlay .overlay__actions {
+  gap: 12px;
+  margin-top: 16px;
+}
+
+body.is-home #briefOverlay .btn {
+  min-height: 46px;
+  padding: 10px 18px;
+  font-family: var(--px-font);
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  border: 3px solid var(--px-black);
+  border-radius: 0;
+  box-shadow:
+    0 0 0 3px var(--px-white),
+    0 5px 0 3px var(--px-black);
+}
+
+body.is-home #briefOverlay .btn--primary {
+  color: var(--px-black);
+  background: var(--px-green);
+}
+
+body.is-home #briefOverlay .btn--primary:hover:not(:disabled) {
+  color: var(--px-black);
+  background: var(--px-yellow);
+  filter: none;
+}
+
+body.is-home #briefOverlay .btn--ghost {
+  color: var(--px-black);
+  background: var(--px-white);
+}
+
+body.is-home #briefOverlay .btn kbd {
+  padding: 3px 5px;
+  color: var(--px-black);
+  font-family: var(--px-font);
+  font-size: 0.62rem;
+  background: var(--px-white);
+  border: 2px solid var(--px-black);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+body.is-home #briefOverlay .brief-footnote {
+  margin: 9px 0 0;
+  color: #555b6b;
+  font-family: var(--px-font);
+  font-size: 0.58rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  body.is-home #briefOverlay {
+    inset: 0;
+    padding: 10px;
+  }
+
+  body.is-home #briefOverlay .overlay__card--brief {
+    width: min(100%, 560px);
+    max-height: calc(100vh - 20px);
+    padding: 15px 12px 12px;
+    box-shadow:
+      0 0 0 3px var(--px-white),
+      5px 5px 0 3px var(--px-black);
+  }
+
+  body.is-home #briefOverlay .display-title {
+    font-size: clamp(1.7rem, 7.6vw, 2.2rem);
+  }
+
+  body.is-home #briefOverlay .overlay__copy {
+    font-size: 0.74rem;
+  }
+
+  body.is-home #briefOverlay .brief-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  body.is-home #briefOverlay .brief-stats > div {
+    padding: 6px 8px;
+  }
+
+  body.is-home #briefOverlay .brief-stats strong {
+    font-size: 0.82rem;
+  }
+
+  body.is-home #briefOverlay .brief-feature-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .feature-card {
+    min-height: 60px;
+    padding: 8px 9px;
+    gap: 9px;
+    box-shadow: 3px 3px 0 var(--px-black);
+  }
+
+  .feature-card__badge {
+    width: 52px;
+    height: 42px;
+    font-size: 0.6rem;
+  }
+
+  body.is-home #briefOverlay .brief-rules-list {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  body.is-home #briefOverlay .btn {
+    min-height: 42px;
+    padding: 9px 13px;
+    font-size: 0.74rem;
+  }
+}
+
+/* Final pop-up fit + tighter home card after typography bump. */
+body.is-home #startOverlay {
+  padding: 10px;
+}
+
+body.is-home #startOverlay .overlay__card--map {
+  padding: 13px 20px 11px;
+}
+
+body.is-home #briefOverlay {
+  inset: 0;
+  padding: clamp(12px, 2.5vw, 24px);
+}
+
+body.is-home #briefOverlay .overlay__card--brief {
+  max-height: calc(100vh - 28px);
+  padding: 18px 22px 14px;
+}
+
+body.is-home #briefOverlay .brief-head {
+  padding-bottom: 8px;
+}
+
+body.is-home #briefOverlay .brief-stats {
+  margin-top: 10px;
+}
+
+body.is-home #briefOverlay .brief-section {
+  margin-top: 13px;
+}
+
+body.is-home #briefOverlay .brief-feature-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.feature-card {
+  min-height: 64px;
+  padding: 8px 9px;
+  gap: 9px;
+}
+
+.feature-card__badge {
+  width: 52px;
+  height: 42px;
+  font-size: 0.6rem;
+}
+
+.feature-card__copy strong {
+  font-size: 0.86rem;
+}
+
+.feature-card__short {
+  font-size: 0.7rem;
+}
+
+body.is-home #briefOverlay .brief-rules-list {
+  gap: 6px 10px;
+}
+
+body.is-home #briefOverlay .brief-rules-list li {
+  padding: 5px 7px 5px 19px;
+  font-size: 0.66rem;
+}
+
+body.is-home #briefOverlay .brief-rules-list li::before {
+  top: 10px;
+  left: 6px;
+}
+
+body.is-home #briefOverlay .overlay__actions {
+  margin-top: 13px;
+}
+
+body.is-home #briefOverlay .brief-footnote {
+  margin-top: 7px;
+}
+
+@media (max-width: 760px) {
+  body.is-home #startOverlay {
+    padding: max(12px, env(safe-area-inset-top)) 10px
+      max(12px, env(safe-area-inset-bottom));
+  }
+
+  body.is-home #briefOverlay {
+    padding: 8px;
+  }
+
+  body.is-home #briefOverlay .overlay__card--brief {
+    width: min(100%, 600px);
+    max-height: calc(100vh - 16px);
+    padding: 15px 12px 12px;
+  }
+
+  body.is-home #briefOverlay .brief-feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+@media (max-width: 540px) {
+  body.is-home #briefOverlay .brief-feature-grid {
+    grid-template-columns: 1fr;
+  }
+
+  body.is-home #briefOverlay .brief-rules-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Mobile top bar + account chip with the larger type scale. */
+@media (max-width: 620px) {
+  body.is-home .brand__words strong,
+  body.is-home .brand__words span {
+    font-size: 0.84rem;
+  }
+
+  body.is-home .account-button {
+    max-width: 140px;
+  }
+
+  body.is-home .account-button__label {
+    max-width: 86px;
+  }
+}
+
+@media (max-width: 390px) {
+  body.is-home .brand__words strong,
+  body.is-home .brand__words span {
+    font-size: 0.78rem;
+  }
+
+  body.is-home .account-button {
+    gap: 4px;
+    max-width: 118px;
+    padding: 4px 5px;
+    font-size: 0.5rem;
+  }
+
+  body.is-home .account-button__label {
+    max-width: 72px;
+  }
+}
+
+/* Keep the enlarged account modal compact and scroll-free on desktop. */
+body.is-home .overlay__card--account {
+  padding: 10px 18px 8px;
+}
+
+.account-current {
+  margin: 6px 0;
+  padding: 5px 8px;
+}
+
+.account-avatar {
+  width: 34px;
+  height: 34px;
+}
+
+.account-current__copy {
+  gap: 1px;
+}
+
+.account-tabs {
+  margin-bottom: 6px;
+}
+
+.account-tab {
+  padding: 6px 9px;
+}
+
+.account-form {
+  gap: 5px;
+}
+
+.account-field {
+  gap: 4px;
+}
+
+.account-field input {
+  min-height: 35px;
+  padding: 5px 8px;
+}
+
+.account-submit {
+  min-height: 36px;
+  margin-top: 1px;
+  padding: 6px 10px;
+}
+
+body.is-home .overlay__card--account .account-actions {
+  margin-top: 7px;
+  gap: 8px;
+}
+
+.account-note {
+  margin-top: 5px;
+}
+
+body.is-home .overlay__card--account .overlay__copy {
+  margin-top: 5px;
+}

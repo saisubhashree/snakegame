@@ -28,7 +28,7 @@ Then visit **http://localhost:8765**.
 - **20 levels** with individual point targets, hazard mixes and pacing.
 - **Levels 4, 8, 12, 16 and 20 are SPECIAL levels** — untimed, with a white hunter snake and a harder mix of every mechanic. They get progressively harder (`4 < 8 < 12 < 16 < 20`).
 - **All other levels are regular levels** with a **90-second (1.5 minute) clock**. Their pace, targets and hazards increase progressively and stay below the special levels.
-- **Note pop-up before every level** explains the extra features active in that level and the rules to remember, tagging newly introduced rules with `NEW`.
+- **Eye-catching full-screen note pop-up before every level** appears over the whole screen after clicking Start Level, with a large title, four stat tiles, colorful “What’s in this level” feature cards (big badge, bold feature name, one short explanation line) and a compact “Quick rules” list instead of paragraphs. Newly introduced features/rules are tagged `NEW`.
 - **5 daily lives** and a persistent campaign map saved locally in the browser.
 - **Player login / sign-up profiles** so multiple players on the same browser each keep their own levels, lives, high scores and settings.
 
@@ -191,6 +191,8 @@ The game auto-pauses when the tab is hidden.
 - **Canvas:** living Grassland / Lotus Pond / Underground Soil / Desert / Treasure Vault backdrop, coloured numeric orbs, bombs with fuses and danger rings, frosted ice crystals, numbered portal pairs, grey corner hunter hole, main/split/white snakes, particles and floating score text.
 - **Sidebar:** selected level brief + feature tags + campaign progress, orb value legend, and lives panel, floating above the full-page living pixel garden backdrop.
 - **Pixel overlays:** campaign map, pre-level brief, pause, level failed and level cleared / campaign complete all use pixel cards with RGB accents and black/white outlines while keeping keyboard focus handling and reduced-motion support.
+- **Readable larger type:** interface fonts across the home screen, HUD, sidebar, account modal, pause/results cards and brief pop-up have been increased for easier reading, with responsive sizes on phones.
+- **Full-screen level brief pop-up:** clicking Start Level opens a centered modal over a dimmed backdrop covering the whole screen — bold title, 4 stat tiles (target, clock, type, lives/replay), a 3-column/2-column grid of color-coded feature cards (`HUNT`, `BOMB`, `ICE`, `WARP`, `SPLIT`, `REALM`, etc.) with one-line explanations, a two-column quick-rules checklist, and large Begin Level / Campaign Map buttons. Everything fits on desktop without scrolling; on phones the card scrolls cleanly.
 
 ## Project structure
 

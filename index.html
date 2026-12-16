@@ -241,25 +241,15 @@
 
               <div class="brief-stats" id="briefStats"></div>
 
-              <div class="brief-columns">
-                <section class="brief-section" aria-labelledby="briefFeaturesTitle">
-                  <h3 id="briefFeaturesTitle">Extra features this level</h3>
-                  <ul class="brief-list brief-list--features" id="briefFeatures"></ul>
-                </section>
-                <section class="brief-section" aria-labelledby="briefRulesTitle">
-                  <h3 id="briefRulesTitle">Rules to remember</h3>
-                  <ul class="brief-list brief-list--rules" id="briefRules"></ul>
-                </section>
-              </div>
+              <section class="brief-section brief-section--features" aria-labelledby="briefFeaturesTitle">
+                <h3 id="briefFeaturesTitle">What&rsquo;s in this level</h3>
+                <ul class="brief-feature-grid" id="briefFeatures"></ul>
+              </section>
 
-              <div class="brief-legend" aria-label="Orb point values">
-                <span class="ball-key ball-key--blue"><i aria-hidden="true"></i>Blue +3</span>
-                <span class="ball-key ball-key--green"><i aria-hidden="true"></i>Green +2</span>
-                <span class="ball-key ball-key--pink"><i aria-hidden="true"></i>Pink +4</span>
-                <span class="ball-key ball-key--red"><i aria-hidden="true"></i>Red -5</span>
-                <span class="ball-key ball-key--black"><i aria-hidden="true"></i>Black -3</span>
-                <span class="ball-key ball-key--floor">Floor -25</span>
-              </div>
+              <section class="brief-section brief-section--rules" aria-labelledby="briefRulesTitle">
+                <h3 id="briefRulesTitle">Quick rules</h3>
+                <ul class="brief-rules-list" id="briefRules"></ul>
+              </section>
 
               <div class="overlay__actions">
                 <button class="btn btn--primary" id="beginLevelButton" type="button">Begin level <kbd>Enter</kbd></button>
