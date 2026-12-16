@@ -83,13 +83,14 @@
             <div class="lives-pips" id="livesValue" role="img" aria-label="5 of 5 lives"></div>
           </div>
           <div class="hud__buttons">
-            <button class="btn btn--split" id="splitButton" type="button" title="Divide your snake in half (Q)" disabled>
+            <button class="btn btn--split" id="splitButton" type="button" title="Split your snake in half (Q)" disabled>
               Split <kbd>Q</kbd>
             </button>
-            <button class="icon-btn" id="pauseButton" type="button" aria-label="Pause game" title="Pause (Space)" disabled>
+            <button class="btn btn--pause" id="pauseButton" type="button" aria-label="Pause game" title="Pause (Space)" disabled>
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M9 6v12M15 6v12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M9 6v12M15 6v12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
               </svg>
+              Pause <kbd>Space</kbd>
             </button>
             <button class="icon-btn" id="restartButton" type="button" aria-label="Restart level, costs one life" title="Restart level (−1 life)" disabled>
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -112,7 +113,7 @@
         <!-- The actual game is painted on this canvas. The overlays sit on top. -->
         <div class="canvas-wrap" id="canvasWrap">
           <canvas id="gameCanvas" width="1200" height="720" tabindex="-1" role="img"
-            aria-label="Basilisk Realm playfield. Use arrow keys, W A S D, or a swipe to steer. Press Q to split when available."
+            aria-label="Basilisk Realm playfield. Use arrow keys, W A S D, or a swipe to steer. Press Q or use the Split button to split."
             aria-describedby="controlsHint">
             Your browser needs canvas support to play Basilisk Realm.
           </canvas>

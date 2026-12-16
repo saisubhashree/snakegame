@@ -200,13 +200,13 @@
     {
       id: 1,
       name: "First Bite",
-      description: "Learn the orb values and the ten-orb corruption rule.",
+      description: "Learn orb values, the ten-orb corruption rule and split at 8+ points.",
       target: 12,
       baseStep: 204,
       bombs: 0,
       ice: 0,
       portals: 0,
-      divide: false,
+      divide: true,
       chaser: null,
       corner: null,
     },
@@ -219,7 +219,7 @@
       bombs: 4,
       ice: 0,
       portals: 0,
-      divide: false,
+      divide: true,
       chaser: null,
       corner: null,
     },
@@ -232,7 +232,7 @@
       bombs: 0,
       ice: 0,
       portals: 1,
-      divide: false,
+      divide: true,
       chaser: null,
       corner: null,
     },
@@ -245,7 +245,7 @@
       bombs: 3,
       ice: 0,
       portals: 0,
-      divide: false,
+      divide: true,
       chaser: { step: 340, length: 6, ai: "greedy", mistake: 0.28 },
       corner: "top-right",
     },
@@ -258,7 +258,7 @@
       bombs: 0,
       ice: 4,
       portals: 0,
-      divide: false,
+      divide: true,
       chaser: null,
       corner: null,
     },
@@ -271,7 +271,7 @@
       bombs: 5,
       ice: 3,
       portals: 0,
-      divide: false,
+      divide: true,
       chaser: null,
       corner: null,
     },
@@ -284,7 +284,7 @@
       bombs: 4,
       ice: 3,
       portals: 1,
-      divide: false,
+      divide: true,
       chaser: null,
       corner: null,
     },
@@ -297,7 +297,7 @@
       bombs: 5,
       ice: 3,
       portals: 1,
-      divide: false,
+      divide: true,
       chaser: { step: 262, length: 7, ai: "greedy", mistake: 0 },
       corner: "bottom-left",
     },
@@ -468,6 +468,12 @@
       theme,
       themeInfo: THEMES[theme],
       timeLimit: special ? null : NORMAL_LEVEL_MS,
+      // Split is available on every level. Early levels unlock it at a
+      // level-appropriate score; from level 8 onward it is the full 20 pts.
+      splitMinScore: Math.min(
+        SPLIT_MIN_SCORE,
+        Math.max(6, Math.floor((raw.target * 2) / 3)),
+      ),
       cornerCell: raw.corner ? { ...CORNERS[raw.corner] } : null,
       chaser: raw.chaser
         ? { ...raw.chaser, returnStep: WHITE_RETURN_STEP_MS }
@@ -488,8 +494,8 @@
     chaser: 4,
     specialTime: 4,
     ice: 5,
-    divide: 9,
-    splitCollision: 9,
+    divide: 1,
+    splitCollision: 1,
   };
 
   const RULE_LIBRARY = {
@@ -519,7 +525,7 @@
     },
     divide: {
       title: "Split",
-      text: "20+ pts & 4+ segments · Q · pace ×2",
+      text: "20+ pts & 4+ segments · Q or Split · pace & orbs ×2",
     },
     splitCollision: {
       title: "Split clash",
@@ -2612,15 +2618,6 @@
         short: "Enter one hole, exit its twin.",
       });
     }
-    if (level.divide) {
-      items.push({
-        key: "divide",
-        badge: "SPLIT",
-        tone: "yellow",
-        title: "Snake division",
-        short: "At 20+ pts press Q. Tail goes solo; pace & orbs ×2.",
-      });
-    }
     if (items.length === 0) {
       items.push({
         key: "none",
@@ -2630,6 +2627,13 @@
         short: "No hazards — just collect orbs.",
       });
     }
+    items.push({
+      key: "divide",
+      badge: "SPLIT",
+      tone: "yellow",
+      title: "Split snake",
+      short: `Tap Split or Q at ${getSplitMinScore(level)}+ pts. Tail goes solo; pace ×2.`,
+    });
     const theme = level.themeInfo || THEMES[level.theme];
     items.push({
       key: "realm",
@@ -2659,12 +2663,21 @@
       level.special ? "specialTime" : "normalTime",
     ];
     if (level.chaser) keys.push("chaser");
-    if (level.divide) keys.push("divide", "splitCollision");
-    return keys.map((key) => ({
-      key,
-      ...RULE_LIBRARY[key],
-      isNew: INTRO_LEVELS[key] === level.id,
-    }));
+    keys.push("divide", "splitCollision");
+    return keys.map((key) => {
+      const rule =
+        key === "divide"
+          ? {
+              ...RULE_LIBRARY.divide,
+              text: `${getSplitMinScore(level)}+ pts & 4+ segments · Q or Split · pace & orbs ×2`,
+            }
+          : RULE_LIBRARY[key];
+      return {
+        key,
+        ...rule,
+        isNew: INTRO_LEVELS[key] === level.id,
+      };
+    });
   }
 
   function titleWithLastWord(name) {
@@ -4677,30 +4690,36 @@
     return { ...options[0].dir };
   }
 
+  function getSplitMinScore(level = state.levelData) {
+    const value = Number(level?.splitMinScore);
+    return Number.isFinite(value) ? value : SPLIT_MIN_SCORE;
+  }
+
   function canSplit() {
     if (state.status !== "playing" || !state.levelData?.divide) return false;
     const main = getMainSnake();
     if (!main || main.segments.length < SPLIT_MIN_LENGTH) return false;
-    if (state.score < SPLIT_MIN_SCORE) return false;
+    if (state.score < getSplitMinScore()) return false;
     if (isSnakeFrozen(main)) return false;
     return true;
   }
 
   function getSplitHint(level) {
-    if (!level.divide) return "Division is not available on this level.";
+    if (!level.divide) return "Split is not available on this level.";
+    const minScore = getSplitMinScore(level);
     if (state.status !== "playing") {
-      return "Split is available during play at 20+ points and 4+ segments (Q).";
+      return `Split is available during play at ${minScore}+ points and 4+ segments (Q or Split button).`;
     }
     const main = getMainSnake();
     if (!main) return "Split is not available right now.";
     if (isSnakeFrozen(main)) return "Frozen — wait to thaw before splitting.";
-    if (state.score < SPLIT_MIN_SCORE) {
-      return `Reach ${SPLIT_MIN_SCORE} points to split (${formatPoints(state.score)}/${SPLIT_MIN_SCORE}).`;
+    if (state.score < minScore) {
+      return `Reach ${minScore} points to split (${formatPoints(state.score)}/${minScore}).`;
     }
     if (main.segments.length < SPLIT_MIN_LENGTH) {
       return `Need at least ${SPLIT_MIN_LENGTH} snake segments to split.`;
     }
-    return `Split snake in half (Q) — pace ×${getSpeedMultiplier() * 2}, orbs spawn and fade ×2 faster.`;
+    return `Split snake in half (Q or Split button) — pace ×${getSpeedMultiplier() * 2}, orbs spawn and fade ×2 faster.`;
   }
 
   function attemptSplit() {
@@ -4709,8 +4728,8 @@
     if (!level.divide) {
       showToast({
         icon: "×",
-        title: "No division here",
-        detail: "This level does not include the split mechanic.",
+        title: "Split locked",
+        detail: "Split is not available on this level.",
         tone: "warn",
       });
       return false;
@@ -4724,11 +4743,12 @@
       });
       return false;
     }
-    if (state.score < SPLIT_MIN_SCORE) {
+    const minScore = getSplitMinScore(level);
+    if (state.score < minScore) {
       showToast({
-        icon: "20",
+        icon: String(minScore),
         title: "Not enough points",
-        detail: `Division unlocks at ${SPLIT_MIN_SCORE} points.`,
+        detail: `Split unlocks at ${minScore} points.`,
         tone: "warn",
       });
       return false;
@@ -8892,15 +8912,12 @@
     dom.modeChip.dataset.mode = level.special ? "special" : "normal";
     dom.modeChipLabel.textContent = `LV ${pad2(level.id)} · ${level.special ? "SPECIAL" : "NORMAL"}`;
 
-    dom.splitButton.hidden = !level.divide;
-    if (level.divide) {
-      const eligible = canSplit();
-      dom.splitButton.disabled = !eligible;
-      dom.splitButton.classList.toggle("is-ready", eligible);
-      const hint = getSplitHint(level);
-      dom.splitButton.title = hint;
-      dom.splitButton.setAttribute("aria-label", hint);
-    }
+    const eligible = canSplit();
+    dom.splitButton.disabled = !eligible;
+    dom.splitButton.classList.toggle("is-ready", eligible);
+    const hint = getSplitHint(level);
+    dom.splitButton.title = hint;
+    dom.splitButton.setAttribute("aria-label", hint);
 
     const orbCount = inRun ? state.balls.length : 0;
     dom.ballCountChip.textContent = `ORBS ${orbCount}/10`;

@@ -7250,3 +7250,173 @@ body.is-home #briefOverlay .brief-footnote {
     grid-template-columns: 1fr;
   }
 }
+
+/* --------------------------------------------------------------------------
+   16. Prominent Split + labeled Pause buttons in every level HUD
+   -------------------------------------------------------------------------- */
+
+body.is-home .hud__buttons .btn--split,
+body.is-home .hud__buttons .btn--pause {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 11px;
+  color: var(--px-black);
+  font-family: var(--px-font);
+  font-size: 0.74rem;
+  font-weight: 900;
+  letter-spacing: 0.025em;
+  line-height: 1;
+  text-transform: uppercase;
+  border: 3px solid var(--px-black);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--px-black);
+  opacity: 1;
+  filter: none;
+  transition:
+    transform 100ms ease,
+    background 120ms ease;
+}
+
+body.is-home .hud__buttons .btn--split {
+  background: var(--px-yellow);
+}
+
+body.is-home .hud__buttons .btn--pause {
+  background: var(--px-sky);
+}
+
+body.is-home .hud__buttons .btn--split:hover:not(:disabled),
+body.is-home .hud__buttons .btn--pause:hover:not(:disabled) {
+  background: var(--px-white);
+  filter: none;
+  transform: translateY(-1px);
+}
+
+body.is-home .hud__buttons .btn--split:active:not(:disabled),
+body.is-home .hud__buttons .btn--pause:active:not(:disabled) {
+  box-shadow: 1px 1px 0 var(--px-black);
+  transform: translate(2px, 2px);
+}
+
+body.is-home .hud__buttons .btn--split:disabled,
+body.is-home .hud__buttons .btn--pause:disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+  filter: grayscale(0.18);
+  box-shadow: 2px 2px 0 var(--px-black);
+  transform: none;
+}
+
+body.is-home .hud__buttons .btn--split kbd,
+body.is-home .hud__buttons .btn--pause kbd,
+body.is-home .hud__buttons .btn--split.is-ready kbd {
+  display: inline-block;
+  padding: 2px 4px;
+  color: var(--px-black);
+  font-family: var(--px-font);
+  font-size: 0.55rem;
+  font-weight: 900;
+  line-height: 1;
+  background: var(--px-white);
+  border: 2px solid var(--px-black);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+body.is-home .hud__buttons .btn--pause svg {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+}
+
+body.is-home .hud__buttons .btn--split.is-ready {
+  color: var(--px-black);
+  background: var(--px-green);
+  border-color: var(--px-black);
+  box-shadow:
+    3px 3px 0 var(--px-black),
+    0 0 0 3px rgba(239, 90, 90, 0.6);
+  animation: split-ready-pixel 1.1s steps(2, end) infinite;
+}
+
+@keyframes split-ready-pixel {
+  0%,
+  100% {
+    background: var(--px-green);
+    box-shadow:
+      3px 3px 0 var(--px-black),
+      0 0 0 3px rgba(239, 90, 90, 0.65);
+  }
+
+  50% {
+    background: var(--px-yellow);
+    box-shadow:
+      3px 3px 0 var(--px-black),
+      0 0 0 5px rgba(255, 255, 255, 0.85);
+  }
+}
+
+@media (max-width: 1100px) {
+  body.is-home .hud__buttons .btn--split kbd,
+  body.is-home .hud__buttons .btn--pause kbd {
+    display: none;
+  }
+}
+
+@media (max-width: 620px) {
+  body.is-home .hud__buttons .btn--split,
+  body.is-home .hud__buttons .btn--pause {
+    gap: 4px;
+    min-height: 34px;
+    padding: 6px 7px;
+    font-size: 0.64rem;
+    border-width: 2px;
+    box-shadow: 2px 2px 0 var(--px-black);
+  }
+
+  body.is-home .hud__buttons .btn--pause svg {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+@media (max-width: 390px) {
+  body.is-home .hud__buttons .btn--split,
+  body.is-home .hud__buttons .btn--pause {
+    min-height: 31px;
+    padding: 5px 6px;
+    font-size: 0.56rem;
+    letter-spacing: 0;
+  }
+
+  body.is-home .hud__buttons .btn--pause svg {
+    display: none;
+  }
+}
+
+/* Keep every 20-level brief comfortably inside the desktop viewport. */
+body.is-home #briefOverlay .overlay__card--brief {
+  padding-top: 14px;
+  padding-bottom: 11px;
+}
+
+body.is-home #briefOverlay .brief-section {
+  margin-top: 11px;
+}
+
+body.is-home #briefOverlay .overlay__actions {
+  margin-top: 9px;
+}
+
+body.is-home #briefOverlay .brief-footnote {
+  margin-top: 5px;
+}
+
+@media (max-width: 1100px) {
+  body.is-home .hud__buttons .btn--split.is-ready kbd {
+    display: none;
+  }
+}

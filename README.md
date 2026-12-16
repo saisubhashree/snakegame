@@ -28,7 +28,7 @@ Then visit **http://localhost:8765**.
 - **20 levels** with individual point targets, hazard mixes and pacing.
 - **Levels 4, 8, 12, 16 and 20 are SPECIAL levels** — untimed, with a white hunter snake and a harder mix of every mechanic. They get progressively harder (`4 < 8 < 12 < 16 < 20`).
 - **All other levels are regular levels** with a **90-second (1.5 minute) clock**. Their pace, targets and hazards increase progressively and stay below the special levels.
-- **Eye-catching full-screen note pop-up before every level** appears over the whole screen after clicking Start Level, with a large title, four stat tiles, colorful “What’s in this level” feature cards (big badge, bold feature name, one short explanation line) and a compact “Quick rules” list instead of paragraphs. Newly introduced features/rules are tagged `NEW`.
+- **Eye-catching full-screen note pop-up before every level** appears over the whole screen after clicking Start Level, with a large title, four stat tiles, colorful “What’s in this level” feature cards (big badge, bold feature name, one short explanation line) and a compact “Quick rules” list instead of paragraphs. Every level mentions the **Split snake** feature and the split / split-clash rules; newly introduced features/rules are tagged `NEW`.
 - **5 daily lives** and a persistent campaign map saved locally in the browser.
 - **Player login / sign-up profiles** so multiple players on the same browser each keep their own levels, lives, high scores and settings.
 
@@ -60,8 +60,8 @@ Entering a frozen cell freezes that snake for **7 seconds**. The level clock, or
 ### Teleport holes
 Holes come in linked pairs marked with a number and a matching colour. Entering one hole makes the snake head exit from its twin. Holes never overlap bombs, ice, the grey hunter hole or orb spawn cells.
 
-### Division (levels 9–20)
-Once you have **20+ points** and at least **4 snake segments**, press `Q` or tap **Split**:
+### Split snake (all levels)
+Split is available on every level from the start, using the always-visible **Split** button in the level HUD, the `Q` key, or the Split button in the brief. You need at least **4 snake segments** and the level's points threshold: early levels unlock it at 8–18 points and levels 8–20 use the full **20 points** (the exact threshold is shown on the Split button and in the level's feature notes). Once ready, press `Q` or tap **Split**:
 
 - Your tail half becomes an **autonomous snake** that hunts for positive orbs and avoids hazards.
 - Each division doubles the pace and speeds up orb spawning and fading (`×2`, `×4`, `×8`…).
@@ -129,26 +129,26 @@ Use the **Login / Sign up** button in the top bar (or the player button on the c
 
 | # | Level | Type | Realm | Target | Clock | Features |
 | ---: | --- | --- | --- | ---: | --- | --- |
-| 1 | First Bite | Regular | Grassland | 12 | 1:30 | Standard board |
-| 2 | Minefield | Regular | Lotus Pond | 16 | 1:30 | 4 bombs |
-| 3 | Wormholes | Regular | Underground Soil | 18 | 1:30 | 1 teleport pair |
-| 4 | Ghost in the Grid | **Special** | Desert | 22 | No limit | 3 bombs · white hunter (slow, top-right hole) |
-| 5 | Deep Freeze | Regular | Treasure Vault | 22 | 1:30 | 4 frozen blocks |
-| 6 | Cold Iron | Regular | Grassland | 25 | 1:30 | 5 bombs · 3 frozen blocks |
-| 7 | Frost Gates | Regular | Lotus Pond | 28 | 1:30 | 4 bombs · 3 frozen · 1 teleport pair |
-| 8 | Hunting Season | **Special** | Underground Soil | 31 | No limit | 5 bombs · 3 frozen · 1 teleport pair · white hunter (bottom-left) |
-| 9 | Double Trouble | Regular | Desert | 30 | 1:30 | 3 bombs · 1 teleport pair · division |
-| 10 | Split Decision | Regular | Treasure Vault | 32 | 1:30 | 4 bombs · 1 teleport pair · division |
-| 11 | Triple Threat | Regular | Grassland | 34 | 1:30 | 4 bombs · 3 frozen · 1 teleport pair · division |
-| 12 | Pale Pursuit | **Special** | Lotus Pond | 39 | No limit | 6 bombs · 4 frozen · 1 teleport pair · division · white hunter (shortest path, top-left) |
-| 13 | Twin Portals | Regular | Underground Soil | 36 | 1:30 | 4 bombs · 3 frozen · 2 teleport pairs · division |
-| 14 | Bomb Circuit | Regular | Desert | 38 | 1:30 | 6 bombs · 3 frozen · 2 teleport pairs · division |
-| 15 | Overdrive | Regular | Treasure Vault | 40 | 1:30 | 6 bombs · 4 frozen · 2 teleport pairs · division |
-| 16 | White Out | **Special** | Grassland | 50 | No limit | 8 bombs · 5 frozen · 2 teleport pairs · division · predictive white hunter (bottom-right) |
-| 17 | Pressure Point | Regular | Lotus Pond | 45 | 1:30 | 6 bombs · 4 frozen · 2 teleport pairs · division |
-| 18 | Kill Box | Regular | Underground Soil | 47 | 1:30 | 7 bombs · 4 frozen · 2 teleport pairs · division |
-| 19 | Final Gauntlet | Regular | Desert | 49 | 1:30 | 8 bombs · 5 frozen · 3 teleport pairs · division |
-| 20 | The Last Serpent | **Special** | Treasure Vault | 60 | No limit | 9 bombs · 6 frozen · 3 teleport pairs · division · fastest predictive white hunter (top-right) |
+| 1 | First Bite | Regular | Grassland | 12 | 1:30 | Standard board · split 8+ |
+| 2 | Minefield | Regular | Lotus Pond | 16 | 1:30 | 4 bombs · split 10+ |
+| 3 | Wormholes | Regular | Underground Soil | 18 | 1:30 | 1 teleport pair · split 12+ |
+| 4 | Ghost in the Grid | **Special** | Desert | 22 | No limit | 3 bombs · white hunter (slow, top-right hole) · split 14+ |
+| 5 | Deep Freeze | Regular | Treasure Vault | 22 | 1:30 | 4 frozen blocks · split 14+ |
+| 6 | Cold Iron | Regular | Grassland | 25 | 1:30 | 5 bombs · 3 frozen blocks · split 16+ |
+| 7 | Frost Gates | Regular | Lotus Pond | 28 | 1:30 | 4 bombs · 3 frozen · 1 teleport pair · split 18+ |
+| 8 | Hunting Season | **Special** | Underground Soil | 31 | No limit | 5 bombs · 3 frozen · 1 teleport pair · white hunter (bottom-left) · split 20+ |
+| 9 | Double Trouble | Regular | Desert | 30 | 1:30 | 3 bombs · 1 teleport pair · split 20+ |
+| 10 | Split Decision | Regular | Treasure Vault | 32 | 1:30 | 4 bombs · 1 teleport pair · split 20+ |
+| 11 | Triple Threat | Regular | Grassland | 34 | 1:30 | 4 bombs · 3 frozen · 1 teleport pair · split 20+ |
+| 12 | Pale Pursuit | **Special** | Lotus Pond | 39 | No limit | 6 bombs · 4 frozen · 1 teleport pair · split 20+ · white hunter (shortest path, top-left) |
+| 13 | Twin Portals | Regular | Underground Soil | 36 | 1:30 | 4 bombs · 3 frozen · 2 teleport pairs · split 20+ |
+| 14 | Bomb Circuit | Regular | Desert | 38 | 1:30 | 6 bombs · 3 frozen · 2 teleport pairs · split 20+ |
+| 15 | Overdrive | Regular | Treasure Vault | 40 | 1:30 | 6 bombs · 4 frozen · 2 teleport pairs · split 20+ |
+| 16 | White Out | **Special** | Grassland | 50 | No limit | 8 bombs · 5 frozen · 2 teleport pairs · split 20+ · predictive white hunter (bottom-right) |
+| 17 | Pressure Point | Regular | Lotus Pond | 45 | 1:30 | 6 bombs · 4 frozen · 2 teleport pairs · split 20+ |
+| 18 | Kill Box | Regular | Underground Soil | 47 | 1:30 | 7 bombs · 4 frozen · 2 teleport pairs · split 20+ |
+| 19 | Final Gauntlet | Regular | Desert | 49 | 1:30 | 8 bombs · 5 frozen · 3 teleport pairs · split 20+ |
+| 20 | The Last Serpent | **Special** | Treasure Vault | 60 | No limit | 9 bombs · 6 frozen · 3 teleport pairs · split 20+ · fastest predictive white hunter (top-right) |
 
 Levels are unlocked in order. Cleared levels can be replayed from the campaign map.
 
@@ -173,8 +173,8 @@ All music is synthesised live with the Web Audio API — no audio files are down
 | --- | --- |
 | Steer | Arrow keys or `W` `A` `S` `D` |
 | Steer on touch | Swipe on the board or use the D-pad |
-| Divide snake | `Q` or the **Split** button (levels 9–20, 20+ points, 4+ segments) |
-| Pause / resume | `Space`, `P`, `Esc`, or the HUD pause button |
+| Split snake | `Q` or the always-visible **Split** button (all levels, 4+ segments, level points threshold shown in the brief) |
+| Pause / resume | `Space`, `P`, `Esc`, or the labeled **Pause** button in the level HUD |
 | Restart level (−1 life) | HUD restart button or Pause overlay |
 | Quit level (−1 life) | Pause overlay |
 | Start / begin / next / retry | `Enter` or the focused button |
@@ -186,7 +186,7 @@ The game auto-pauses when the tab is hidden.
 
 - **Account bar & modal:** top-bar profile chip (Guest or signed-in player name + initial) and a pixel account modal with Guest/signed-in status, Log in / Sign up tabs, validation messages, Switch player, Log out and Continue as guest.
 - **Campaign map (pixel home overlay):** 20 RGB realm-coloured level tiles (cleared/locked/special badges), daily lives banner with next-life countdown, selected level preview, player account button and pixel sidebar panels, floating over the full-page living garden background.
-- **HUD:** signed score / target, level `xx/20`, regular clock or special hunter timer (`NEXT` / `HUNT`), lives pips, Split button when available, pause and restart.
+- **HUD:** signed score / target, level `xx/20`, regular clock or special hunter timer (`NEXT` / `HUNT`), lives pips, an always-visible labeled **Split** button (yellow, turns green and pulses when split is ready), a labeled **Pause** button (blue), and restart.
 - **Status bar:** orb counter (`ORBS n/10`, highlighted at 10), active effect chips (frozen countdown, pace multiplier, white hunter state) and level type.
 - **Canvas:** living Grassland / Lotus Pond / Underground Soil / Desert / Treasure Vault backdrop, coloured numeric orbs, bombs with fuses and danger rings, frosted ice crystals, numbered portal pairs, grey corner hunter hole, main/split/white snakes, particles and floating score text.
 - **Sidebar:** selected level brief + feature tags + campaign progress, orb value legend, and lives panel, floating above the full-page living pixel garden backdrop.
